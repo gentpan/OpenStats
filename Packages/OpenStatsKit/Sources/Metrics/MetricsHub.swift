@@ -26,6 +26,8 @@ public struct MetricsDemand: Sendable, Equatable {
     public var cpuFrequency = false
     /// 磁盘读写速率与 SMART 健康信息
     public var diskDetail = false
+    /// 各进程的 GPU 占用（Apple 芯片）
+    public var gpuProcesses = false
 
     public init() {}
 }
@@ -38,6 +40,9 @@ public actor MetricsHub {
     private let sensors = SensorSampler()
     private let power = PowerSampler()
     private var diskActivity = DiskActivitySampler()
+    private var gpuProcesses = GPUProcessSampler()
+    private var throttle = ThrottleDetector()
+    private lazy var performanceCores: [Int] = CPUSampler.topology().clusters.first { $0.id == 0 }?.coreIndices ?? []
 
     private var demand = MetricsDemand()
     private var handler: (@MainActor @Sendable (MetricsSnapshot) -> Void)?
@@ -116,6 +121,17 @@ public actor MetricsHub {
         return demand
     }
 
+    /// 降频判断要的读数：性能核（perflevel 0）的频率与占用、CPU 最高温度、系统热状态
+    private func throttleSample(_ snapshot: MetricsSnapshot) -> ThrottleSample? {
+        guard let power = snapshot.power, let frequency = power.clusterFrequency[0],
+              let maximum = power.clusterMaxFrequency[0], let perCore = snapshot.cpu?.perCore else { return nil }
+        let loads = performanceCores.compactMap { $0 < perCore.count ? perCore[$0] : nil }
+        guard !loads.isEmpty else { return nil }
+        return ThrottleSample(frequency: frequency, maxFrequency: maximum, load: loads.reduce(0, +) / Double(loads.count),
+                              temperature: snapshot.sensors?.temperature(.cpu)?.maximum,
+                              thermalState: ProcessInfo.processInfo.thermalState.rawValue)
+    }
+
     private func restart() {
         loop?.cancel()
         guard !paused, handler != nil else {
@@ -179,6 +195,18 @@ public actor MetricsHub {
             snapshot.power = power.sample(gpu: demand.gpuPower, gpuFrequency: demand.gpuFrequency,
                                           frequency: demand.cpuFrequency, now: now)
             lastPower = now
+            if demand.cpuFrequency {
+                snapshot.throttle = throttle.update(throttleSample(snapshot), at: now)
+            }
+        }
+        if demand.gpuProcesses {
+            let usage = gpuProcesses.sample()
+            snapshot.gpuProcesses = usage
+            if var processes = snapshot.processes {
+                let byPID = Dictionary(usage.map { ($0.pid, $0.utilization) }, uniquingKeysWith: +)
+                for index in processes.indices { processes[index].gpu = byPID[processes[index].pid] ?? 0 }
+                snapshot.processes = processes
+            }
         }
         return snapshot
     }
