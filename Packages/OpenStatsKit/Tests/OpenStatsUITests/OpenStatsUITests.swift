@@ -55,7 +55,8 @@ private func isolatedDefaults() -> UserDefaults {
     @Test func menuBarItemsMapToPages() {
         for item in MenuBarItem.allCases {
             let tab = PanelTab(item: item)
-            #expect(tab.menuBarItem == item || (item == .fan && tab == .thermal))
+            // 与别的项共用弹窗的项目（风扇、传感器、Wi-Fi）落在主项的页面
+            #expect(tab.menuBarItem == (item.popoverOwner ?? item))
         }
     }
 }

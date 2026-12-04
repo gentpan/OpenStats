@@ -146,7 +146,9 @@ public final class MetricsStore {
         var byGroup = Dictionary(uniqueKeysWithValues: old.temperatures.map { ($0.group, $0) })
         for summary in new.temperatures { byGroup[summary.group] = summary }
         let ordered = TemperatureGroup.allCases.compactMap { byGroup[$0] }
-        sensors = SensorReadings(temperatures: ordered, fans: new.fans.isEmpty ? old.fans : new.fans)
+        // 单独读的传感器只在菜单栏要它们时采集：这次没读到的沿用上次，风扇快速读数不会把它们清掉
+        sensors = SensorReadings(temperatures: ordered, fans: new.fans.isEmpty ? old.fans : new.fans,
+                                 individual: old.individual.merging(new.individual) { $1 })
     }
 
     var fastestFan: FanState? {

@@ -31,6 +31,8 @@ public final class AppModel {
     public let sync: SyncController
     let diskTools: DiskToolsController
     public let dashboard: DashboardController
+    /// 菜单栏 Wi-Fi 项与网速“接口图标”样式用的链路状态
+    public let networkLink = NetworkLinkMonitor()
     @ObservationIgnored public let hub: MetricsHub
 
     public var isMainWindowVisible = false
@@ -93,7 +95,8 @@ public final class AppModel {
         var demand = MetricsDemand()
         let tab = settings.panelTab
         let window = isMainWindowVisible
-        let popover = openPopover
+        // 传感器、Wi-Fi 项打开的是温度、网络的弹窗，按那一项采数据
+        let popover = openPopover.map { $0.popoverOwner ?? $0 }
         let menu = Set(settings.drawnMenuBarItems)
         let thermalPopover = popover == .temperature || popover == .fan
         // 主窗口仪表盘或合并面板的总览
@@ -125,6 +128,12 @@ public final class AppModel {
         if showing(.gpu, .gpu) { groups.insert(.gpu) }
         if showing(.battery, .battery) { groups.insert(.battery) }
         if settings.enabledAlerts.contains(.cpuTemperature) { groups.insert(.cpu) }
+        if menu.contains(.sensors) {
+            let sensors = SensorSource.demand(for: settings.menuBarSensors)
+            groups.formUnion(sensors.groups)
+            demand.sensorKeys = sensors.keys
+            demand.ssdTemperature = sensors.ssd
+        }
         demand.temperatures = groups
         // 整机、电源与电池功率读 SMC；GPU 功耗与频率读 IOReport，各自只在显示它的界面打开时读
         demand.power = (window && tab == .thermal) || thermalPopover || showing(.battery, .battery) || showing(.gpu, .gpu)
@@ -149,7 +158,7 @@ public final class AppModel {
 
     /// 网络详情（接口、公网 IP、进程流量）正在显示
     var isNetworkDetailVisible: Bool {
-        openPopover == .network || (isMainWindowVisible && settings.panelTab == .network)
+        openPopover.map { $0.popoverOwner ?? $0 } == .network || (isMainWindowVisible && settings.panelTab == .network)
     }
 
     func refreshLaunchAtLogin() {

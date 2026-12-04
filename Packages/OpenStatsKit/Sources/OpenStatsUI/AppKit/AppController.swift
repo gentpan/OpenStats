@@ -14,6 +14,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
     private var updateTimer: Timer?
     private let hotKeys = HotKeyCenter()
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var visibilityWatcher: MenuBarVisibilityWatcher?
 
     public override init() {
         super.init()
@@ -34,6 +35,14 @@ public final class AppController: NSObject, NSApplicationDelegate {
         egressWindow = EgressWindowController(model: model)
         egressWindow.onVisibilityChange = { [weak self] _ in self?.updateActivationPolicy() }
         menuBar.update()
+        model.networkLink.onChange = { [weak self] in self?.menuBar.refreshImages() }
+        // 图标全被系统隐藏或被挤掉时，打开主窗口提醒
+        visibilityWatcher = MenuBarVisibilityWatcher(placements: { [weak self] in self?.menuBar.placements() ?? [] },
+                                                     present: { [weak self] in
+                                                         self?.mainWindow.show(tab: .settingsMenuBar)
+                                                         return self?.mainWindow.nsWindow
+                                                     })
+        visibilityWatcher?.start()
 
         // 设置已并入主窗口：所有“设置…”入口都打开主窗口的通用设置
         model.openSettings = { [weak self] in
@@ -222,6 +231,8 @@ public final class AppController: NSObject, NSApplicationDelegate {
             _ = model.settings.colorizeHighLoad
             _ = model.settings.menuBarItemSpacing
             _ = model.settings.useFahrenheit
+            _ = model.settings.menuBarSensors
+            _ = model.settings.wifiShowsSignal
             _ = model.settings.hiddenPopoverSections
             _ = model.settings.expandedPopoverSections
             _ = model.keepAwake.isActive
@@ -287,6 +298,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
     private func updateNetworkVisibility() {
         model.network.setVisibility(inMenuBar: model.settings.drawnMenuBarItems.contains(.network),
                                     detailVisible: model.isNetworkDetailVisible)
+        model.networkLink.setWanted(model.settings.needsNetworkLink)
     }
 
     private func applyAppearance() {
@@ -312,6 +324,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
                     guard let self else { return }
                     self.menuBar.dismissPopovers()
                     self.model.network.setPaused(true)
+                    self.model.networkLink.setPaused(true)
                     self.model.history.flush()
                     Task { await self.model.hub.setPaused(true) }
                 }
@@ -322,6 +335,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.model.network.setPaused(false)
+                    self.model.networkLink.setPaused(false)
                     self.model.sync.pullSoon()
                     Task {
                         await self.model.hub.setPaused(false)

@@ -41,6 +41,11 @@ public enum TemperatureCatalog {
 
     /// 返回每组可用的键（首次读数合理的才保留），数量过多时均匀抽样
     public static func discover(using smc: SMCConnection) -> [TemperatureGroup: [SMCKey]] {
+        discoverAll(using: smc).mapValues(sample)
+    }
+
+    /// 每组全部可用的键，不抽样：菜单栏的传感器列表从这里挑
+    public static func discoverAll(using smc: SMCConnection) -> [TemperatureGroup: [SMCKey]] {
         var result: [TemperatureGroup: [SMCKey]] = [:]
         for key in smc.allKeys() {
             guard let group = group(for: key.description),
@@ -48,10 +53,10 @@ public enum TemperatureCatalog {
                   plausibleRange.contains(value) else { continue }
             result[group, default: []].append(key)
         }
-        return result.mapValues(sample)
+        return result
     }
 
-    static func sample(_ keys: [SMCKey]) -> [SMCKey] {
+    public static func sample(_ keys: [SMCKey]) -> [SMCKey] {
         guard keys.count > maxKeysPerGroup else { return keys }
         let step = Double(keys.count) / Double(maxKeysPerGroup)
         return (0..<maxKeysPerGroup).map { keys[Int(Double($0) * step)] }

@@ -351,9 +351,10 @@ struct MenuBarSettings: View {
                                 if !(item == .fan && settings.mergesThermalItems) {
                                     ItemStyleRow(item: item)
                                 }
-                                if item == .fan, settings.isEnabled(.temperature) {
-                                    // 两项共用温度弹窗的同一组区块，只在“CPU 温度”下改一次
-                                    SharedPopoverSectionsNote(owner: .temperature)
+                                MenuBarItemOptions(item: item)
+                                if let owner = item.popoverOwner, settings.isEnabled(owner) {
+                                    // 风扇、传感器与温度共用温度弹窗的同一组区块（Wi-Fi 与网络同理），只在主项下改一次
+                                    SharedPopoverSectionsNote(owner: owner)
                                 } else {
                                     PopoverSectionPicker(item: item)
                                 }
@@ -465,7 +466,7 @@ private struct ItemStyleRow: View {
             if item == .network {
                 SegmentedControl(selection: $settings.networkStyle,
                                  options: NetworkMenuStyle.allCases.map { ($0, $0.title) })
-                    .frame(width: DS.Size.sidebarWidth + DS.Space.s6)
+                    .frame(width: DS.Size.sidebarWidth + DS.Space.s16 + DS.Space.s6)
             } else {
                 Picker(tr("菜单栏风格"), selection: Binding(get: { settings.styleOverrides[item] },
                                                        set: { settings.setStyleOverride($0, for: item) })) {

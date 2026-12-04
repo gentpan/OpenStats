@@ -28,6 +28,10 @@ public struct MetricsDemand: Sendable, Equatable {
     public var diskDetail = false
     /// 只要磁盘读写速率（自定义提醒用），不读 SMART
     public var diskActivity = false
+    /// 菜单栏单独显示的 SMC 温度传感器（键名）
+    public var sensorKeys: Set<String> = []
+    /// 菜单栏显示 SSD 温度：每分钟读一次 SMART
+    public var ssdTemperature = false
 
     public init() {}
 }
@@ -67,6 +71,7 @@ public actor MetricsHub {
             || (newDemand.processes && !demand.processes)
             || (newDemand.disk && !demand.disk)
             || (newDemand.diskDetail && !demand.diskDetail)
+            || (newDemand.ssdTemperature && !demand.ssdTemperature)
         if (newDemand.power && !demand.power) || (newDemand.gpuPower && !demand.gpuPower)
             || (newDemand.gpuFrequency && !demand.gpuFrequency) || (newDemand.cpuFrequency && !demand.cpuFrequency) {
             lastPower = .distantPast
@@ -92,6 +97,11 @@ public actor MetricsHub {
     /// 只读一次风扇状态：切换档位后跟踪风扇起步，不打断常规采样
     public func sampleFans() -> [FanState] {
         sensors.sample(groups: [], includeFans: true)?.fans ?? []
+    }
+
+    /// 菜单栏传感器列表：这台 Mac 上每组可单独显示的传感器
+    public func availableSensorKeys() -> [TemperatureGroup: [String]] {
+        sensors.availableKeys()
     }
 
     public func stop() {
@@ -165,17 +175,16 @@ public actor MetricsHub {
             snapshot.processes = processes.sample(includeSystem: demand.systemProcesses)
             snapshot.systemCounts = SystemCounts.read()
         }
-        if !demand.temperatures.isEmpty || demand.fans {
-            snapshot.sensors = sensors.sample(groups: demand.temperatures, includeFans: demand.fans, fanDetail: demand.fanDetail)
+        if !demand.temperatures.isEmpty || demand.fans || !demand.sensorKeys.isEmpty {
+            snapshot.sensors = sensors.sample(groups: demand.temperatures, keys: demand.sensorKeys,
+                                              includeFans: demand.fans, fanDetail: demand.fanDetail)
         }
         if demand.diskDetail || demand.diskActivity {
             snapshot.diskActivity = diskActivity.sample(now: now)
         }
-        if demand.diskDetail {
-            if now.timeIntervalSince(lastDiskHealth) > 60 {
-                snapshot.diskHealth = DiskHealthReader.read()
-                lastDiskHealth = now
-            }
+        if demand.diskDetail || demand.ssdTemperature, now.timeIntervalSince(lastDiskHealth) > 60 {
+            snapshot.diskHealth = DiskHealthReader.read()
+            lastDiskHealth = now
         }
         // IOReport 采样有一定开销，至少间隔 2 秒
         if demand.power || demand.gpuPower || demand.gpuFrequency || demand.cpuFrequency,
