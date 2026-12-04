@@ -3,7 +3,9 @@ import Localization
 import Network
 
 /// 监控大屏的 HTTP 服务：NWListener 上跑一个极简 HTTP/1.1，一连接一个请求（Connection: close）。
-/// 只服务三个只读端点（页面 / 指标 / 存活），只认 GET 和 HEAD，不解析请求体。
+/// 只服务几个只读端点（页面与它的数据、指标接口、存活），只认 GET 和 HEAD，不解析请求体。
+/// 指标接口（/api/v1/snapshot、Prometheus 的 /metrics）要令牌，本机回环地址的访问免令牌；
+/// 页面与它的数据和以前一样，局域网内直接可看。监听时用 Bonjour 发布 `_openstats._tcp`，供别的 OpenStats 发现。
 /// 监听的是所有网卡，所以在这里挡：只接受来自本机、局域网和链路本地地址的连接；
 /// Host 头必须是 IP 或本机 / 局域网主机名，别人的域名经 DNS 重绑定指到本机也读不到；
 /// 每个连接限时、总数封顶，空连接占不满文件描述符。
@@ -25,14 +27,21 @@ final class DashboardServer: @unchecked Sendable {
     private let html: Data
     private let maxConnections: Int
     private let requestTimeout: TimeInterval
-    /// 最新的 /metrics 内容，由控制器的采样循环更新
+    /// 最新的大屏数据（/api/v1/dashboard），由控制器的采样循环更新
     private let metricsProvider: @Sendable () -> Data
+    /// 指标接口的内容与令牌
+    private let apiProvider: @Sendable () -> DashboardAPIContent
+    /// Bonjour 发布的服务名（空字符串用电脑名）；nil 不发布
+    private let serviceName: String?
 
-    init(html: Data, maxConnections: Int = 32, requestTimeout: TimeInterval = 5,
+    init(html: Data, maxConnections: Int = 32, requestTimeout: TimeInterval = 5, serviceName: String? = nil,
+         apiProvider: @escaping @Sendable () -> DashboardAPIContent = { .empty },
          metricsProvider: @escaping @Sendable () -> Data) {
         self.html = html
         self.maxConnections = maxConnections
         self.requestTimeout = requestTimeout
+        self.serviceName = serviceName
+        self.apiProvider = apiProvider
         self.metricsProvider = metricsProvider
     }
 
@@ -61,6 +70,10 @@ final class DashboardServer: @unchecked Sendable {
         created.stateUpdateHandler = { [weak self, weak created] newState in
             guard let self, let created else { return }
             self.note(newState, from: created)
+        }
+        if let serviceName {
+            // 名称留空让系统用电脑名；同名冲突时系统自动加序号
+            created.service = NWListener.Service(name: serviceName.isEmpty ? nil : serviceName, type: "_openstats._tcp")
         }
         created.newConnectionHandler = { [weak self] connection in
             self?.accept(connection)
@@ -131,7 +144,7 @@ final class DashboardServer: @unchecked Sendable {
         DispatchQueue.global().asyncAfter(deadline: .now() + requestTimeout) { [weak connection] in
             connection?.cancel()
         }
-        receiveRequest(connection, buffered: Data())
+        receiveRequest(connection, buffered: Data(), isLoopback: Self.isLoopbackPeer(connection.endpoint))
     }
 
     private func reserveSlot() -> Bool {
@@ -148,7 +161,7 @@ final class DashboardServer: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func receiveRequest(_ connection: NWConnection, buffered: Data) {
+    private func receiveRequest(_ connection: NWConnection, buffered: Data, isLoopback: Bool) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, isComplete, error in
             guard let self, error == nil else {
                 connection.cancel()
@@ -159,12 +172,13 @@ final class DashboardServer: @unchecked Sendable {
             // 头没收全就继续收；超过 16KB 或对端写完还没出现头也不再等
             let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8))
             if headerEnd == nil, !isComplete, buffer.count < Self.maxRequestBytes {
-                self.receiveRequest(connection, buffered: buffer)
+                self.receiveRequest(connection, buffered: buffer, isLoopback: isLoopback)
                 return
             }
             let head = headerEnd.map { buffer.prefix(upTo: $0.lowerBound) } ?? buffer
             let request = Self.parseRequest(Data(head))
-            let response = Self.makeResponse(for: request, html: self.html, metrics: self.metricsProvider())
+            let response = Self.makeResponse(for: request, html: self.html, metrics: self.metricsProvider(),
+                                             api: self.apiProvider(), isLoopback: isLoopback)
             connection.send(content: response.data, contentContext: .defaultMessage, isComplete: true,
                             completion: .contentProcessed { _ in connection.cancel() })
         }
@@ -178,6 +192,8 @@ struct HTTPResponse {
     let body: Data
     /// 405 时告诉对方允许哪些方法
     var allow: String?
+    /// 401 时告诉对方用 Bearer 令牌
+    var authenticate: String?
     /// HEAD：头里照常带 Content-Length，但不发正文
     var headOnly = false
 
@@ -187,6 +203,7 @@ struct HTTPResponse {
             + "Content-Type: \(contentType)\r\n"
             + "Content-Length: \(body.count)\r\n"
         if let allow { head += "Allow: \(allow)\r\n" }
+        if let authenticate { head += "WWW-Authenticate: \(authenticate)\r\n" }
         head += "Cache-Control: no-store\r\n"
             + "Connection: close\r\n"
             + "X-Content-Type-Options: nosniff\r\n\r\n"
@@ -194,15 +211,28 @@ struct HTTPResponse {
     }
 
     private static let reasons: [Int: String] = [
-        200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+        200: "OK", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
     ]
 }
 
-/// 请求行与 Host 头；其余请求头一概不看
+/// 请求行与用得上的几个头：Host、Authorization、Sec-Fetch-Dest；其余请求头一概不看
 struct HTTPRequest: Equatable {
     let method: String
     let path: String
     let host: String?
+    var authorization: String? = nil
+    /// 浏览器发的请求才有；网页里的 fetch 是 "empty"
+    var fetchDest: String? = nil
+}
+
+/// 指标接口的内容：控制器每次采样后备好，连同当前令牌一起交给服务器
+struct DashboardAPIContent: Sendable {
+    var snapshot: Data
+    var prometheus: Data
+    /// 空表示还没生成令牌：非本机访问一律 401
+    var token: String
+
+    static let empty = DashboardAPIContent(snapshot: Data("{}".utf8), prometheus: Data(), token: "")
 }
 
 extension DashboardServer {
@@ -213,17 +243,20 @@ extension DashboardServer {
         guard let requestLine = lines.first else { return nil }
         let parts = requestLine.split(separator: " ", omittingEmptySubsequences: true)
         guard parts.count == 3, parts[2].hasPrefix("HTTP/") else { return nil }
-        var host: String?
+        var headers: [String: String] = [:]
         for line in lines.dropFirst() {
-            guard let colon = line.firstIndex(of: ":"), line[..<colon].lowercased() == "host" else { continue }
-            host = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            break
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[..<colon].lowercased()
+            guard ["host", "authorization", "sec-fetch-dest"].contains(name), headers[name] == nil else { continue }
+            headers[name] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         }
-        return HTTPRequest(method: String(parts[0]), path: String(parts[1]), host: host)
+        return HTTPRequest(method: String(parts[0]), path: String(parts[1]), host: headers["host"],
+                           authorization: headers["authorization"], fetchDest: headers["sec-fetch-dest"])
     }
 
     /// 纯函数：按请求生成响应，便于单测
-    static func makeResponse(for request: HTTPRequest?, html: Data, metrics: Data) -> HTTPResponse {
+    static func makeResponse(for request: HTTPRequest?, html: Data, metrics: Data,
+                             api: DashboardAPIContent = .empty, isLoopback: Bool = true) -> HTTPResponse {
         guard let request else { return text(400, "bad request") }
         guard isAcceptableHost(request.host) else { return text(403, "forbidden") }
         guard request.method == "GET" || request.method == "HEAD" else {
@@ -231,24 +264,66 @@ extension DashboardServer {
             response.allow = "GET, HEAD"
             return response
         }
-        var response = makeResponse(path: request.path, html: html, metrics: metrics)
+        let authorized = isLoopback || isAuthorized(request, token: api.token)
+        var response = makeResponse(path: request.path, html: html, metrics: metrics, api: api, authorized: authorized,
+                                    browserFetch: request.fetchDest == "empty")
         response.headOnly = request.method == "HEAD"
         return response
     }
 
-    /// 纯函数：按路径生成响应
-    static func makeResponse(path: String?, html: Data, metrics: Data) -> HTTPResponse {
+    /// 纯函数：按路径生成响应。
+    /// /metrics 以前是大屏页面的数据，现在是 Prometheus 文本；还开着的旧页面（浏览器里的 fetch，Sec-Fetch-Dest: empty）
+    /// 照旧拿到大屏数据，刷新后改读 /api/v1/dashboard
+    static func makeResponse(path: String?, html: Data, metrics: Data, api: DashboardAPIContent = .empty,
+                             authorized: Bool = true, browserFetch: Bool = false) -> HTTPResponse {
         let path = path?.split(separator: "?").first.map(String.init) ?? "/"
         switch path {
         case "/", "/index.html":
             return HTTPResponse(status: 200, contentType: "text/html; charset=utf-8", body: html)
-        case "/metrics":
+        case "/api/v1/dashboard":
             return HTTPResponse(status: 200, contentType: "application/json; charset=utf-8", body: metrics)
+        case "/metrics" where browserFetch:
+            return HTTPResponse(status: 200, contentType: "application/json; charset=utf-8", body: metrics)
+        case "/metrics":
+            guard authorized else { return unauthorized() }
+            return HTTPResponse(status: 200, contentType: PrometheusFormat.contentType, body: api.prometheus)
+        case "/api/v1/snapshot":
+            guard authorized else { return unauthorized() }
+            return HTTPResponse(status: 200, contentType: "application/json; charset=utf-8", body: api.snapshot)
         case "/healthz":
             return text(200, "ok")
         default:
             return text(404, "not found")
         }
+    }
+
+    private static func unauthorized() -> HTTPResponse {
+        var response = text(401, "unauthorized")
+        response.authenticate = "Bearer"
+        return response
+    }
+
+    /// 令牌放在 `Authorization: Bearer <token>` 或查询参数 `?token=` 里
+    static func isAuthorized(_ request: HTTPRequest, token: String) -> Bool {
+        if let header = request.authorization {
+            let parts = header.split(separator: " ", maxSplits: 1)
+            if parts.count == 2, parts[0].lowercased() == "bearer",
+               DashboardToken.matches(parts[1].trimmingCharacters(in: .whitespaces), token) {
+                return true
+            }
+        }
+        return DashboardToken.matches(queryValue("token", in: request.path), token)
+    }
+
+    static func queryValue(_ name: String, in path: String) -> String? {
+        guard let query = path.split(separator: "?", maxSplits: 1).dropFirst().first else { return nil }
+        for pair in query.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            if parts.first == Substring(name) {
+                return parts.count == 2 ? String(parts[1]).removingPercentEncoding ?? String(parts[1]) : ""
+            }
+        }
+        return nil
     }
 
     private static func text(_ status: Int, _ body: String) -> HTTPResponse {
@@ -295,6 +370,29 @@ extension DashboardServer {
             return false
         default:
             return false
+        }
+    }
+
+    /// 本机回环：127/8、::1，以及映射成 IPv6 的 127/8
+    static func isLoopbackAddress(_ bytes: [UInt8]) -> Bool {
+        switch bytes.count {
+        case 4:
+            return bytes[0] == 127
+        case 16:
+            if bytes[..<15].allSatisfy({ $0 == 0 }), bytes[15] == 1 { return true }
+            if bytes[..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xff, bytes[11] == 0xff { return bytes[12] == 127 }
+            return false
+        default:
+            return false
+        }
+    }
+
+    static func isLoopbackPeer(_ endpoint: NWEndpoint) -> Bool {
+        guard case .hostPort(let host, _) = endpoint else { return false }
+        switch host {
+        case .ipv4(let address): return isLoopbackAddress(Array(address.rawValue))
+        case .ipv6(let address): return isLoopbackAddress(Array(address.rawValue))
+        default: return false
         }
     }
 

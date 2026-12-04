@@ -39,7 +39,13 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_openstats._tcp</string>
+	</array>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 OpenStats</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>OpenStats 连接局域网里其他 Mac 上的 OpenStats，读取它们的监控数据。</string>
 </dict>
 </plist>

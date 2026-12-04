@@ -83,6 +83,7 @@ public struct MainWindowView: View {
                 }
             case .thermal: ThermalPage()
             case .battery: DetailPage { BatteryPopover() }
+            case .remote: RemotePage()
             case .processes: ProcessesPage()
             case .keepAwake: KeepAwakePage()
             case .cleaner: CleanerPage()

@@ -1,12 +1,15 @@
+import AppKit
 import Localization
 import Metrics
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// 历史：回看最近 1 小时、24 小时、7 天的 CPU、内存、网络、GPU、温度与功耗。鼠标移到图上查看某一时刻
+/// 历史：回看最近 1 小时、24 小时、7 天、30 天的 CPU、内存、网络、GPU、温度与功耗。鼠标移到图上查看某一时刻
 struct HistoryPage: View {
     @Environment(AppModel.self) private var model
     @State private var hover = HistoryHover()
     @State private var confirmingClear = false
+    @State private var exportError: String?
 
     var body: some View {
         @Bindable var settings = model.settings
@@ -19,9 +22,14 @@ struct HistoryPage: View {
             HStack(spacing: DS.Space.s3) {
                 SegmentedControl(selection: Binding(get: { history.range }, set: { history.load($0) }),
                                  options: HistoryRecorder.Range.allCases.map { ($0, $0.title) })
-                    .frame(width: DS.Size.sidebarWidth + DS.Space.s16)
+                    .frame(width: DS.Size.sidebarWidth + DS.Space.s16 + DS.Space.s12)
                 Spacer()
                 HoverDateText(hover: hover, fallback: points.isEmpty ? "" : tr("每点 \(bucketTitle(history.range))"))
+                exportMenu(points: points, range: history.range)
+            }
+
+            if let exportError {
+                InfoBanner(icon: "exclamationmark.triangle", text: exportError, tone: .error)
             }
 
             if !settings.historyEnabled {
@@ -71,8 +79,19 @@ struct HistoryPage: View {
 
             SettingsGroup(caption: tr("历史记录")) {
                 GroupRow(showsDivider: false) {
-                    SettingRow(title: tr("记录历史数据"), subtitle: tr("每分钟把主要指标的平均值与峰值写入本机数据库，保留 7 天，不上传")) {
+                    SettingRow(title: tr("记录历史数据"), subtitle: tr("每分钟把主要指标的平均值与峰值写入本机数据库，不上传")) {
                         DSToggle(isOn: $settings.historyEnabled, label: tr("记录历史数据"))
+                    }
+                }
+                GroupRow {
+                    SettingRow(title: tr("保留时长")) {
+                        SegmentedControl(selection: Binding(get: { settings.historyRetentionDays },
+                                                            set: {
+                                                                settings.historyRetentionDays = $0
+                                                                history.applyRetention()
+                                                            }),
+                                         options: HistoryDatabase.retentionOptions.map { ($0, tr("\($0) 天")) })
+                            .frame(width: DS.Size.sidebarWidth)
                     }
                 }
                 GroupRow {
@@ -97,6 +116,37 @@ struct HistoryPage: View {
             Button(tr("取消"), role: .cancel) {}
         } message: {
             Text(tr("已记录的数据会从本机删除，无法恢复。"))
+        }
+    }
+
+    @ViewBuilder
+    private func exportMenu(points: [HistoryPoint], range: HistoryRecorder.Range) -> some View {
+        Menu {
+            Button("CSV") { export(points, range: range, format: .csv) }
+            Button("JSON") { export(points, range: range, format: .json) }
+        } label: {
+            Label(tr("导出"), systemImage: "square.and.arrow.up")
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(points.isEmpty)
+    }
+
+    /// 导出当前范围、当前粒度的点；文件名带范围与日期
+    private func export(_ points: [HistoryPoint], range: HistoryRecorder.Range, format: HistoryExport.Format) {
+        exportError = nil
+        let panel = NSSavePanel()
+        let day = Date().formatted(.iso8601.year().month().day())
+        panel.nameFieldStringValue = "OpenStats-history-\(range.rawValue)-\(day).\(format.fileExtension)"
+        panel.allowedContentTypes = [format == .csv ? .commaSeparatedText : .json]
+        panel.canCreateDirectories = true
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try HistoryExport.data(points, format: format).write(to: url, options: .atomic)
+        } catch {
+            exportError = tr("导出失败：\(error.localizedDescription)")
         }
     }
 

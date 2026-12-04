@@ -23,6 +23,24 @@ final class DashboardPayloadBox: @unchecked Sendable {
     }
 }
 
+/// 指标接口的内容在线程间传递
+final class DashboardAPIBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored = DashboardAPIContent.empty
+
+    var value: DashboardAPIContent {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func update(_ change: (inout DashboardAPIContent) -> Void) {
+        lock.lock()
+        change(&stored)
+        lock.unlock()
+    }
+}
+
 /// 监控大屏：把 MetricsStore 里的读数每 2 秒整理成一份 JSON，经 DashboardServer 发给局域网里的
 /// 任意设备（平板、旧电脑、电视浏览器），配合全屏模式当监控墙用。只接受本机和局域网的访问
 @MainActor
@@ -43,6 +61,7 @@ public final class DashboardController {
     private let settings: AppSettings
     private let store: MetricsStore
     @ObservationIgnored let payloadBox = DashboardPayloadBox()
+    @ObservationIgnored let apiBox = DashboardAPIBox()
     @ObservationIgnored private let server: DashboardServer
     @ObservationIgnored private var sampler: Task<Void, Never>?
     /// 走势样本：时间、CPU%、内存%、累计下载 / 上传字节（网页端按差值算速率）
@@ -66,7 +85,11 @@ public final class DashboardController {
     init(settings: AppSettings, store: MetricsStore) {
         self.settings = settings
         self.store = store
-        server = DashboardServer(html: DashboardPage.html) { [payloadBox] in payloadBox.value }
+        let apiBox = self.apiBox
+        apiBox.update { $0.token = settings.dashboardToken }
+        server = DashboardServer(html: DashboardPage.html, serviceName: "", apiProvider: { apiBox.value }) { [payloadBox] in
+            payloadBox.value
+        }
         if settings.dashboardEnabled {
             applySettings()
         }
@@ -119,6 +142,17 @@ public final class DashboardController {
         totalDown = 0
         totalUp = 0
         payloadBox.update(Data("{}".utf8))
+        apiBox.update {
+            $0.snapshot = DashboardAPIContent.empty.snapshot
+            $0.prometheus = Data()
+        }
+    }
+
+    /// 生成或重置指标接口的令牌，立即生效；旧令牌马上失效
+    public func resetToken() {
+        let token = DashboardToken.generate()
+        settings.dashboardToken = token
+        apiBox.update { $0.token = token }
     }
 
     /// 服务在跑或正在启动；监听失败后大屏不再让磁盘、电量和进程一直采集
@@ -202,6 +236,15 @@ public final class DashboardController {
         samples.append(sample)
         if samples.count > Self.historyPoints { samples.removeFirst(samples.count - Self.historyPoints) }
         payloadBox.update(buildPayload(sample: sample))
+        let snapshot = RemoteSnapshot.make(store: store, hostname: hostname, now: now)
+        let token = settings.dashboardToken
+        let encoded = snapshot.encoded()
+        let prometheus = Data(PrometheusFormat.render(snapshot).utf8)
+        apiBox.update {
+            $0.snapshot = encoded
+            $0.prometheus = prometheus
+            $0.token = token
+        }
     }
 
     /// 组装 /metrics；抽成可单测的纯读取

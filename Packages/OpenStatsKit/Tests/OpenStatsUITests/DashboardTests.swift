@@ -76,7 +76,7 @@ import Testing
         let metrics = Data("{}".utf8)
         #expect(DashboardServer.makeResponse(path: "/", html: html, metrics: metrics).body == html)
         #expect(DashboardServer.makeResponse(path: "/index.html", html: html, metrics: metrics).body == html)
-        #expect(DashboardServer.makeResponse(path: "/metrics?x=1", html: html, metrics: metrics).body == metrics)
+        #expect(DashboardServer.makeResponse(path: "/api/v1/dashboard?x=1", html: html, metrics: metrics).body == metrics)
         #expect(String(decoding: DashboardServer.makeResponse(path: "/healthz", html: html, metrics: metrics).body, as: UTF8.self) == "ok")
         #expect(DashboardServer.makeResponse(path: "/nope", html: html, metrics: metrics).status == 404)
         // 响应头里带关闭连接与禁用缓存
@@ -160,7 +160,7 @@ import Testing
         #expect(health.hasPrefix("HTTP/1.1 200 OK"))
         #expect(health.hasSuffix("\r\n\r\nok"))
 
-        let metrics = await RawClient.request(port: port, "GET /metrics HTTP/1.1\r\nHost: localhost:\(port)\r\n\r\n")
+        let metrics = await RawClient.request(port: port, "GET /api/v1/dashboard HTTP/1.1\r\nHost: localhost:\(port)\r\n\r\n")
         #expect(metrics.hasSuffix(#"{"ok":true}"#))
 
         let page = await RawClient.request(port: port, "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")

@@ -8,7 +8,7 @@ import Observation
 @Observable
 public final class HistoryRecorder {
     public enum Range: String, CaseIterable, Identifiable, Sendable {
-        case hour, day, week
+        case hour, day, week, month
 
         public var id: String { rawValue }
 
@@ -17,6 +17,7 @@ public final class HistoryRecorder {
             case .hour: tr("1 小时")
             case .day: tr("24 小时")
             case .week: tr("7 天")
+            case .month: tr("30 天")
             }
         }
 
@@ -25,15 +26,17 @@ public final class HistoryRecorder {
             case .hour: 60 * 60
             case .day: 24 * 60 * 60
             case .week: 7 * 24 * 60 * 60
+            case .month: 30 * 24 * 60 * 60
             }
         }
 
-        /// 每个点代表的秒数：1 小时逐分钟，24 小时每 5 分钟，7 天每 30 分钟
+        /// 每个点代表的秒数：1 小时逐分钟，24 小时每 5 分钟，7 天每 30 分钟，30 天每 2 小时
         var bucket: Int {
             switch self {
             case .hour: 60
             case .day: 5 * 60
             case .week: 30 * 60
+            case .month: 2 * 60 * 60
             }
         }
     }
@@ -75,9 +78,10 @@ public final class HistoryRecorder {
         let now = Date()
         let prune = now.timeIntervalSince(lastPrune) > 60 * 60
         if prune { lastPrune = now }
+        let retentionDays = settings.historyRetentionDays
         Task {
             await database.insert(finished)
-            if prune { await database.prune(before: now.addingTimeInterval(-HistoryDatabase.retention)) }
+            if prune { await database.maintain(now: now, retentionDays: retentionDays) }
         }
     }
 
@@ -111,6 +115,17 @@ public final class HistoryRecorder {
         let start = end.addingTimeInterval(-Range.day.duration)
         Task {
             batteryPoints = await database.query(from: start, to: end, bucket: Range.day.bucket)
+        }
+    }
+
+    /// 改了保留天数后马上整理一次，缩短时多出的数据立即删除
+    func applyRetention() {
+        guard let database else { return }
+        let retentionDays = settings.historyRetentionDays
+        lastPrune = Date()
+        Task {
+            await database.maintain(retentionDays: retentionDays)
+            load()
         }
     }
 
