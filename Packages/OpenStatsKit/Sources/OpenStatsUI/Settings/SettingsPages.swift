@@ -162,6 +162,8 @@ struct NotificationSettings: View {
             }
         }
 
+        CustomAlertRulesSection()
+
         SettingsGroup {
             GroupRow(showsDivider: false) {
                 SettingRow(title: tr("发送测试通知"), subtitle: alerts.authorization == .allowed ? tr("确认通知能正常显示") : tr("首次发送时系统会询问是否允许通知")) {

@@ -508,6 +508,10 @@ public final class AppSettings {
     public var alertCPULoad: Int {
         didSet { defaults.set(alertCPULoad, forKey: Keys.alertCPULoad) }
     }
+    /// 自定义提醒规则
+    public var customAlertRules: [CustomAlertRule] {
+        didSet { defaults.set(CustomAlertRule.encode(customAlertRules), forKey: CustomAlertRule.defaultsKey) }
+    }
     /// CPU 详情顶部走势图显示最近多少秒
     public var cpuChartSeconds: Int {
         didSet { defaults.set(cpuChartSeconds, forKey: Keys.cpuChartSeconds) }
@@ -616,6 +620,7 @@ public final class AppSettings {
             ? defaults.integer(forKey: Keys.alertCPUTemperature) : 95
         alertCPULoad = Self.alertLoadOptions.contains(defaults.integer(forKey: Keys.alertCPULoad))
             ? defaults.integer(forKey: Keys.alertCPULoad) : 80
+        customAlertRules = CustomAlertRule.decode(defaults.data(forKey: CustomAlertRule.defaultsKey))
         cpuChartSeconds = Self.cpuChartOptions.contains(defaults.integer(forKey: Keys.cpuChartSeconds))
             ? defaults.integer(forKey: Keys.cpuChartSeconds) : 60
         dashboardEnabled = defaults.object(forKey: Keys.dashboardEnabled) as? Bool ?? false
