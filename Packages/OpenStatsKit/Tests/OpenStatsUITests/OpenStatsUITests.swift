@@ -500,6 +500,39 @@ struct ProcessRowIDTests {
         }
     }
 
+    /// 模拟真实的系统开关：失败不改变远端状态，开启回复可以被延迟。
+    @MainActor
+    private final class RemoteSleepSwitch {
+        var calls: [Bool] = []
+        var disabled = false
+        var failure: String?
+        var pauseNextEnable = false
+        private var pendingEnable: CheckedContinuation<String?, Never>?
+        var hasPendingEnable: Bool { pendingEnable != nil }
+
+        func call(_ disabled: Bool) async -> String? {
+            calls.append(disabled)
+            if disabled, pauseNextEnable {
+                pauseNextEnable = false
+                return await withCheckedContinuation { pendingEnable = $0 }
+            }
+            if let failure {
+                self.failure = nil
+                return failure
+            }
+            self.disabled = disabled
+            return nil
+        }
+
+        func finishEnable(error: String? = nil) {
+            guard let pendingEnable else { return }
+            self.pendingEnable = nil
+            // 即使回复丢失/报错，开启也可能已经到达远端。
+            disabled = true
+            pendingEnable.resume(returning: error)
+        }
+    }
+
     private func makeController() -> (KeepAwakeController, SleepSwitch) {
         let controller = KeepAwakeController(helper: HelperClient(), settings: AppSettings(defaults: isolatedDefaults()))
         let sleepSwitch = SleepSwitch()
@@ -524,17 +557,153 @@ struct ProcessRowIDTests {
         #expect(!controller.lidClosedActive)
     }
 
-    @Test func reapplyFailureShowsTheTruth() async {
-        let (controller, sleepSwitch) = makeController()
+    @Test func reapplyFailureKeepsResponsibilityForRemoteSleepState() async {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
         await controller.start()
         await controller.setLidClosed(true)
 
-        sleepSwitch.failure = "pmset 执行失败"
+        remote.failure = "pmset 执行失败"
         await controller.reapply()
-        // 没下发成功就不能继续显示“合盖运行”
+        // 重发失败并不证明原来的 disablesleep 已恢复，不能丢掉恢复责任。
+        #expect(remote.disabled)
+        #expect(controller.lidClosedActive)
+        #expect(controller.lidClosedRequested)
+        #expect(controller.noticeIsError)
+
+        await controller.stop(reason: nil)
+        #expect(!remote.disabled)
+        #expect(!controller.lidClosedActive)
+        #expect(remote.calls == [true, true, false])
+    }
+
+    @Test func batteryWatchSurvivesFailedReapply() async {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        controller.batteryWatchInterval = .milliseconds(10)
+        controller.readPower = { (level: 0.8, isPluggedIn: false) }
+        await controller.start()
+        await controller.setLidClosed(true)
+        remote.failure = "辅助工具暂时不可用"
+        await controller.reapply()
+
+        // 合盖后没有任何指标回调，重发失败也必须继续由独立看护执行保护。
+        controller.readPower = { (level: 0.05, isPluggedIn: false) }
+        await waitUntil(timeout: .seconds(2)) { !remote.disabled }
+        #expect(!remote.disabled)
+        #expect(!controller.lidClosedActive)
+        #expect(remote.calls == [true, true, false])
+        await controller.stop(reason: nil)
+    }
+
+    @Test func stopRestoresAnEnableThatRepliesLate() async throws {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        remote.pauseNextEnable = true
+        await controller.start()
+        let enable = Task { await controller.setLidClosed(true) }
+        defer {
+            remote.finishEnable()
+            controller.releaseForTermination()
+        }
+        await waitUntil { remote.hasPendingEnable }
+        try #require(remote.hasPendingEnable)
+
+        let stop = Task { await controller.stop(reason: nil) }
+        await waitUntil { !controller.isActive }
+        try #require(!controller.isActive)
+        remote.finishEnable()
+        await enable.value
+        await stop.value
+
+        #expect(!controller.isActive)
+        #expect(!controller.lidClosedActive)
+        #expect(!remote.disabled)
+        #expect(remote.calls == [true, false])
+    }
+
+    @Test func lidToggleOffRestoresAnEnableThatRepliesLate() async throws {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        remote.pauseNextEnable = true
+        await controller.start()
+        let enable = Task { await controller.setLidClosed(true) }
+        defer {
+            remote.finishEnable()
+            controller.releaseForTermination()
+        }
+        await waitUntil { remote.hasPendingEnable }
+        try #require(remote.hasPendingEnable)
+
+        let disable = Task { await controller.setLidClosed(false) }
+        await waitUntil { !controller.lidClosedRequested }
+        try #require(!controller.lidClosedRequested)
+        remote.finishEnable()
+        await enable.value
+        await disable.value
+
+        #expect(controller.isActive)
         #expect(!controller.lidClosedActive)
         #expect(!controller.lidClosedRequested)
-        #expect(controller.noticeIsError)
+        #expect(!remote.disabled)
+        #expect(remote.calls == [true, false])
+        await controller.stop(reason: nil)
+    }
+
+    @Test func failedLateEnableStillRestoresLatestOffIntent() async throws {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        controller.readPower = { nil }
+        controller.restoreRetryDelays = [.milliseconds(10)]
+        remote.pauseNextEnable = true
+        await controller.start()
+        let enable = Task { await controller.setLidClosed(true) }
+        defer {
+            remote.finishEnable()
+            controller.releaseForTermination()
+        }
+        await waitUntil { remote.hasPendingEnable }
+        try #require(remote.hasPendingEnable)
+
+        let disable = Task { await controller.setLidClosed(false) }
+        await waitUntil { !controller.lidClosedRequested }
+        try #require(!controller.lidClosedRequested)
+        remote.failure = "首次恢复失败"
+        remote.finishEnable(error: "开启回复丢失")
+        await enable.value
+        await disable.value
+
+        // 开启报错不能证明远端没变；关闭也失败后，仍保留最新的关闭意图并自动恢复。
+        #expect(!controller.lidClosedRequested)
+        await waitUntil(timeout: .seconds(2)) { !remote.disabled }
+        #expect(!remote.disabled)
+        #expect(!controller.lidClosedActive)
+        #expect(remote.calls == [true, false, false])
+        await controller.stop(reason: nil)
+    }
+
+    @Test func lidToggleOffRetriesWithoutAnotherBatterySample() async {
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        controller.readPower = { nil }
+        controller.restoreRetryDelays = [.milliseconds(10)]
+        await controller.start()
+        await controller.setLidClosed(true)
+        remote.failure = "首次恢复失败"
+        await controller.setLidClosed(false)
+
+        #expect(!controller.lidClosedRequested)
+        await waitUntil(timeout: .seconds(2)) { !remote.disabled }
+        #expect(controller.isActive)
+        #expect(!controller.lidClosedActive)
+        #expect(!remote.disabled)
+        #expect(remote.calls == [true, false, false])
         await controller.stop(reason: nil)
     }
 
