@@ -98,40 +98,127 @@ public enum DiskHealthReader {
 public struct DiskActivity: Sendable, Equatable {
     public var readRate: Double
     public var writeRate: Double
+    /// 每块物理盘（含外置盘与已挂载的磁盘镜像）各自的速率；第一次见到的盘要等下一次采样才有
+    public var disks: [DiskDeviceActivity] = []
+}
+
+/// 一块物理盘的读写速率
+public struct DiskDeviceActivity: Sendable, Equatable, Identifiable {
+    /// IORegistry 条目号，盘插着期间不变
+    public let id: UInt64
+    /// 型号，例如 “APPLE SSD AP2048Z”；读不到时用 BSD 名
+    public var name: String
+    /// 例如 “disk0”
+    public var bsdName: String
+    public var isInternal: Bool
+    public var readRate: Double
+    public var writeRate: Double
+}
+
+/// 一块盘的累计读写字节数
+struct DiskCounter: Sendable, Equatable {
+    var id: UInt64
+    var name: String
+    var bsdName: String
+    var isInternal: Bool
+    var read: UInt64
+    var write: UInt64
 }
 
 /// 读取 IOBlockStorageDriver 的累计读写字节数，两次采样相减得到速率
 public struct DiskActivitySampler {
-    private var previous: (date: Date, read: UInt64, write: UInt64)?
+    private var previous: (date: Date, counters: [UInt64: DiskCounter])?
 
     public init() {}
 
     public mutating func sample(now: Date = Date()) -> DiskActivity? {
-        guard let totals = Self.totals() else { return nil }
-        defer { previous = (now, totals.read, totals.write) }
+        guard let counters = Self.counters() else { return nil }
+        defer { previous = (now, Dictionary(counters.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })) }
         guard let previous, now > previous.date else { return nil }
-        let seconds = now.timeIntervalSince(previous.date)
-        // 磁盘被推出后累计值会变小，这一次不计
-        guard totals.read >= previous.read, totals.write >= previous.write, seconds < 60 else { return nil }
-        return DiskActivity(readRate: Double(totals.read - previous.read) / seconds,
-                            writeRate: Double(totals.write - previous.write) / seconds)
+        return Self.activity(previous: previous.counters, current: counters, seconds: now.timeIntervalSince(previous.date))
     }
 
-    static func totals() -> (read: UInt64, write: UInt64)? {
+    /// 合计速率沿用原来的口径：所有盘的累计值相加后相减；合计变小（盘被推出）时这一次不计。
+    /// 每块盘单独相减，新插上的盘或累计值变小的盘这一次不列出
+    static func activity(previous: [UInt64: DiskCounter], current: [DiskCounter], seconds: TimeInterval) -> DiskActivity? {
+        guard seconds > 0, seconds < 60 else { return nil }
+        let oldRead = previous.values.reduce(UInt64(0)) { $0 &+ $1.read }
+        let oldWrite = previous.values.reduce(UInt64(0)) { $0 &+ $1.write }
+        let newRead = current.reduce(UInt64(0)) { $0 &+ $1.read }
+        let newWrite = current.reduce(UInt64(0)) { $0 &+ $1.write }
+        guard newRead >= oldRead, newWrite >= oldWrite else { return nil }
+        let disks = current.compactMap { counter -> DiskDeviceActivity? in
+            guard !counter.bsdName.isEmpty, let old = previous[counter.id], counter.read >= old.read, counter.write >= old.write else { return nil }
+            return DiskDeviceActivity(id: counter.id, name: counter.name, bsdName: counter.bsdName, isInternal: counter.isInternal,
+                                      readRate: Double(counter.read - old.read) / seconds,
+                                      writeRate: Double(counter.write - old.write) / seconds)
+        }
+        // 内置盘在前，其余按 BSD 编号
+        .sorted { ($0.isInternal ? 0 : 1, $0.bsdName.count, $0.bsdName) < ($1.isInternal ? 0 : 1, $1.bsdName.count, $1.bsdName) }
+        return DiskActivity(readRate: Double(newRead - oldRead) / seconds,
+                            writeRate: Double(newWrite - oldWrite) / seconds,
+                            disks: disks)
+    }
+
+    /// 每个插着介质的 IOBlockStorageDriver 一项；空着的读卡器不算
+    static func counters() -> [DiskCounter]? {
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOBlockStorageDriver"), &iterator) == KERN_SUCCESS else {
             return nil
         }
         defer { IOObjectRelease(iterator) }
-        var read: UInt64 = 0
-        var write: UInt64 = 0
+        var counters: [DiskCounter] = []
         while case let driver = IOIteratorNext(iterator), driver != 0 {
             defer { IOObjectRelease(driver) }
             guard let statistics = IORegistryEntryCreateCFProperty(driver, "Statistics" as CFString, kCFAllocatorDefault, 0)?
                     .takeRetainedValue() as? [String: Any] else { continue }
-            read &+= (statistics["Bytes (Read)"] as? NSNumber)?.uint64Value ?? 0
-            write &+= (statistics["Bytes (Write)"] as? NSNumber)?.uint64Value ?? 0
+            var id: UInt64 = 0
+            IORegistryEntryGetRegistryEntryID(driver, &id)
+            let read = (statistics["Bytes (Read)"] as? NSNumber)?.uint64Value ?? 0
+            let write = (statistics["Bytes (Write)"] as? NSNumber)?.uint64Value ?? 0
+            guard let media = mediaName(of: driver) else {
+                // 没有介质时累计值通常是 0；不为 0 也照样计入合计，只是不单独列出
+                if read > 0 || write > 0 {
+                    counters.append(DiskCounter(id: id, name: "", bsdName: "", isInternal: true, read: read, write: write))
+                }
+                continue
+            }
+            let device = deviceInfo(of: driver)
+            let name = device.product ?? (media.name.hasSuffix(" Media") ? String(media.name.dropLast(6)) : media.name)
+            counters.append(DiskCounter(id: id, name: name.isEmpty ? media.bsdName : name, bsdName: media.bsdName,
+                                        isInternal: device.isInternal, read: read, write: write))
         }
-        return (read, write)
+        return counters
+    }
+
+    /// 驱动下面的整盘 IOMedia：名称与 BSD 名
+    private static func mediaName(of driver: io_registry_entry_t) -> (name: String, bsdName: String)? {
+        var child: io_registry_entry_t = 0
+        guard IORegistryEntryGetChildEntry(driver, kIOServicePlane, &child) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(child) }
+        guard IOObjectConformsTo(child, "IOMedia") != 0 else { return nil }
+        var buffer = [CChar](repeating: 0, count: 128)
+        IORegistryEntryGetName(child, &buffer)
+        let name = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        let bsd = IORegistryEntryCreateCFProperty(child, "BSD Name" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String ?? ""
+        return (name, bsd)
+    }
+
+    /// 驱动上面的块设备：型号与是否内置
+    private static func deviceInfo(of driver: io_registry_entry_t) -> (product: String?, isInternal: Bool) {
+        var parent: io_registry_entry_t = 0
+        guard IORegistryEntryGetParentEntry(driver, kIOServicePlane, &parent) == KERN_SUCCESS else { return (nil, true) }
+        defer { IOObjectRelease(parent) }
+        let characteristics = IORegistryEntryCreateCFProperty(parent, "Device Characteristics" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [String: Any]
+        let product = (characteristics?["Product Name"] as? String)?.trimmingCharacters(in: .whitespaces)
+        let vendor = (characteristics?["Vendor Name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+        let protocolInfo = IORegistryEntryCreateCFProperty(parent, "Protocol Characteristics" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [String: Any]
+        let location = protocolInfo?["Physical Interconnect Location"] as? String
+        // 外置盘的型号常常不带厂商名，补上更好认
+        let full = product.map { vendor.isEmpty || $0.hasPrefix(vendor) ? $0 : "\(vendor) \($0)" }
+        return (full?.isEmpty == false ? full : nil, location.map { $0 == "Internal" } ?? true)
     }
 }
