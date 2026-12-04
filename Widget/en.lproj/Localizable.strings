@@ -1,0 +1,13 @@
+/* 小组件配置与控制中心控件的静态文字。中文是源文案，不需要 zh-Hans 译文 */
+"系统概览" = "System Overview";
+"CPU" = "CPU";
+"内存" = "Memory";
+"磁盘" = "Disk";
+"电池" = "Battery";
+"CPU 温度" = "CPU Temperature";
+"防休眠" = "Keep Awake";
+"开启" = "On";
+"已开启" = "On";
+"已关闭" = "Off";
+"释放内存" = "Free Memory";
+"打开 OpenStats" = "Open OpenStats";
