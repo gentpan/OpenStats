@@ -90,7 +90,13 @@ public final class ProcessExplainer {
     }
 
     private static var instructions: String {
-        L10n.isEnglish ? englishInstructions : chineseInstructions
+        switch L10n.language {
+        case .traditionalChinese: chineseInstructions.replacingOccurrences(of: "用简体中文", with: "用繁體中文（台湾用语）")
+        case .japanese: englishInstructions.replacingOccurrences(of: "in English", with: "in Japanese")
+                                          .replacingOccurrences(of: "under 120 words in total", with: "under 250 Japanese characters in total")
+        case .english: englishInstructions
+        case .chinese, .system: chineseInstructions
+        }
     }
 
     private static let chineseInstructions = """

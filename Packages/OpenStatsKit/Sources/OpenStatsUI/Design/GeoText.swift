@@ -3,14 +3,19 @@ import Localization
 
 /// 归属地与 IP 类型的文字：网络弹窗与出口窗口共用
 enum GeoText {
-    /// 国家 · 省 / 州 · 城市；英文界面优先用英文地名，重复的相邻项只留一个
+    /// 国家 · 省 / 州 · 城市；非中文界面优先用英文地名，繁体界面把中文地名转成繁体，重复的相邻项只留一个
     static func location(countryCode: String, region: String?, regionEnglish: String?, city: String?, cityEnglish: String?) -> String {
-        let country = Locale(identifier: L10n.isEnglish ? "en" : "zh-Hans").localizedString(forRegionCode: countryCode) ?? countryCode
-        let region = L10n.isEnglish ? (regionEnglish ?? region) : region
-        let city = L10n.isEnglish ? (cityEnglish ?? city) : city
+        let country = Locale(identifier: L10n.languageIdentifier).localizedString(forRegionCode: countryCode) ?? countryCode
+        let region = name(region, english: regionEnglish)
+        let city = name(city, english: cityEnglish)
         var parts = [country]
         for part in [region, city].compactMap({ $0 }) where part != parts.last { parts.append(part) }
         return parts.joined(separator: " · ")
+    }
+
+    private static func name(_ chinese: String?, english: String?) -> String? {
+        guard let chinese else { return english.flatMap { L10n.isChinese ? nil : $0 } }
+        return L10n.pick(chinese: chinese, english: english ?? chinese)
     }
 
     /// 数据源给的 IP 类型（residential ip、datacenter ip……）对应的徽章；不认识的返回 nil

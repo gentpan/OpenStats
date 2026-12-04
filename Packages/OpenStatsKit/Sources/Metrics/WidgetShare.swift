@@ -142,6 +142,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     /// 写入时间（任何一部分变化都会重写）
     public var date: Date
     public var english: Bool
+    /// 界面语言（AppLanguage 的原始值，已解析，不会是 system）；旧版主应用写的快照没有，退回 english
+    public var language: String?
     public var useFahrenheit: Bool
     public var keepAwake: Bool
     public var keepAwakeEnd: Date?
@@ -162,13 +164,14 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     /// nil：没读过
     public var bluetooth: [Device]?
 
-    public init(date: Date, english: Bool = false, useFahrenheit: Bool = false, keepAwake: Bool = false, keepAwakeEnd: Date? = nil,
+    public init(date: Date, english: Bool = false, language: String? = nil, useFahrenheit: Bool = false, keepAwake: Bool = false, keepAwakeEnd: Date? = nil,
                 metricsDate: Date? = nil, cpu: Double? = nil, memory: Double? = nil, download: Double? = nil, upload: Double? = nil,
                 downloadHistory: [Double] = [], uploadHistory: [Double] = [], interfaceName: String? = nil,
                 cpuTemperature: Double? = nil, gpuTemperature: Double? = nil, fans: [Fan] = [], fanMode: String? = nil,
                 bluetooth: [Device]? = nil) {
         self.date = date
         self.english = english
+        self.language = language
         self.useFahrenheit = useFahrenheit
         self.keepAwake = keepAwake
         self.keepAwakeEnd = keepAwakeEnd

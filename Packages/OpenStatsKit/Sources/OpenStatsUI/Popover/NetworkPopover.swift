@@ -466,8 +466,8 @@ private struct PuritySection: View {
                 }
                 // 风险评分与风险标记不在这里列出，想看细节点右上角的 cleanip.io 看完整报告
                 ScoreBand(score: purity.score).help(hint)
-                if let recommendation = purity.recommendation, !L10n.isEnglish {
-                    Text(verbatim: recommendation)
+                if let recommendation = purity.recommendation, L10n.isChinese {
+                    Text(verbatim: L10n.chineseText(recommendation))
                         .dsFont(.xs)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -262,7 +262,7 @@ private struct ChinaLatencyCard: View {
                     .padding(.vertical, DS.Space.s1)
                     ForEach(ChinaNode.provinces, id: \.code) { province in
                         HStack(spacing: DS.Space.s2) {
-                            Text(L10n.isEnglish ? province.english : province.name)
+                            Text(L10n.pick(chinese: province.name, english: province.english))
                                 .dsFont(.xs)
                                 .foregroundStyle(DS.Palette.textSecondary)
                                 .lineLimit(1)
@@ -319,7 +319,7 @@ private struct GlobalNodeCard: View {
             ForEach(GlobalRegion.allCases, id: \.self) { region in
                 let nodes = GlobalNode.all.filter { $0.region == region }
                 if !nodes.isEmpty {
-                    Text(L10n.isEnglish ? region.nameEnglish : region.name)
+                    Text(L10n.pick(chinese: region.name, english: region.nameEnglish))
                         .dsFont(.xs, weight: .medium)
                         .foregroundStyle(DS.Palette.textTertiary)
                         .padding(.top, DS.Space.s1)
@@ -345,7 +345,7 @@ private struct GlobalNodeRow: View {
         HStack(spacing: DS.Space.s2) {
             FlagImage(countryCode: node.countryCode, height: DS.Space.s4)
             VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.isEnglish ? node.cityEnglish : node.city)
+                Text(L10n.pick(chinese: node.city, english: node.cityEnglish))
                     .dsFont(.sm, weight: .medium)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(verbatim: node.provider).dsFont(.xs).foregroundStyle(DS.Palette.textTertiary)
@@ -441,7 +441,7 @@ private enum SpeedText {
     }
 
     static func carrier(_ carrier: ChinaCarrier) -> String {
-        L10n.isEnglish ? carrier.nameEnglish : carrier.name
+        L10n.pick(chinese: carrier.name, english: carrier.nameEnglish)
     }
 
     static func budget(_ budget: SpeedTestBudget) -> String {

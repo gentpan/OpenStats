@@ -1,0 +1,11 @@
+/* ショートカットと Siri のフレーズ */
+"用 ${applicationName} 查看 CPU 占用" = "${applicationName} で CPU 使用率を確認";
+"用 ${applicationName} 查看 CPU 温度" = "${applicationName} で CPU 温度を確認";
+"用 ${applicationName} 查看内存占用" = "${applicationName} でメモリ使用量を確認";
+"用 ${applicationName} 查看磁盘空间" = "${applicationName} でディスクの空き容量を確認";
+"用 ${applicationName} 查看电池" = "${applicationName} でバッテリーを確認";
+"用 ${applicationName} 查看网速" = "${applicationName} でネットワーク速度を確認";
+"用 ${applicationName} 查看公网 IP" = "${applicationName} でパブリック IP を確認";
+"用 ${applicationName} 开启防休眠" = "${applicationName} でスリープ防止をオン";
+"用 ${applicationName} 关闭防休眠" = "${applicationName} でスリープ防止をオフ";
+"用 ${applicationName} 释放内存" = "${applicationName} でメモリを解放";

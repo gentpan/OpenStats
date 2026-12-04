@@ -289,7 +289,9 @@ extension AppLanguage: Identifiable {
         switch self {
         case .system: tr("跟随系统")
         case .chinese: "简体中文"
+        case .traditionalChinese: "繁體中文"
         case .english: "English"
+        case .japanese: "日本語"
         }
     }
 }

@@ -1,0 +1,11 @@
+/* 捷徑與 Siri 的觸發短語 */
+"用 ${applicationName} 查看 CPU 占用" = "用 ${applicationName} 查看 CPU 使用率";
+"用 ${applicationName} 查看 CPU 温度" = "用 ${applicationName} 查看 CPU 溫度";
+"用 ${applicationName} 查看内存占用" = "用 ${applicationName} 查看記憶體使用量";
+"用 ${applicationName} 查看磁盘空间" = "用 ${applicationName} 查看磁碟空間";
+"用 ${applicationName} 查看电池" = "用 ${applicationName} 查看電池";
+"用 ${applicationName} 查看网速" = "用 ${applicationName} 查看網速";
+"用 ${applicationName} 查看公网 IP" = "用 ${applicationName} 查看公用 IP";
+"用 ${applicationName} 开启防休眠" = "用 ${applicationName} 開啟防止睡眠";
+"用 ${applicationName} 关闭防休眠" = "用 ${applicationName} 關閉防止睡眠";
+"用 ${applicationName} 释放内存" = "用 ${applicationName} 釋放記憶體";

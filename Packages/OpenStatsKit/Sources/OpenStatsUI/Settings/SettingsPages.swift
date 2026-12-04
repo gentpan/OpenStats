@@ -87,9 +87,15 @@ struct GeneralSettings: View {
             }
             GroupRow {
                 SettingRow(title: "语言 / Language", subtitle: tr("立即切换；显示器、应用名称等由系统提供的文字在下次启动时切换")) {
-                    SegmentedControl(selection: $settings.language,
-                                     options: AppLanguage.allCases.map { ($0, $0.title) })
-                        .frame(width: DS.Size.sidebarWidth + DS.Space.s12)
+                    // 五种选项放分段控件太挤，用下拉菜单
+                    Picker("语言 / Language", selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(verbatim: language.title).tag(language)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
                 }
             }
             GroupRow {

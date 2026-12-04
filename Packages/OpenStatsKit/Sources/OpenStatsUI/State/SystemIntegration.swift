@@ -125,6 +125,7 @@ final class WidgetPublisher {
         snapshot.fanMode = model.fans.mode.rawValue
         snapshot.useFahrenheit = model.settings.useFahrenheit
         snapshot.english = L10n.isEnglish
+        snapshot.language = L10n.language.rawValue
         save()
         if keepAwakeChanged, #available(macOS 26.0, *) {
             ControlCenter.shared.reloadControls(ofKind: WidgetKind.keepAwakeControl)

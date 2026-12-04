@@ -385,10 +385,18 @@ callback (`openstats://auth/…`) is not a command and is ignored there.
 
 Source strings are Simplified Chinese. `Scripts/l10n_wrap.py` wraps every Chinese literal in
 `tr(...)` (skipping logger calls, `case` patterns and multi-line strings) and lists the keys.
-`tr` returns the input unless English is active; otherwise it looks the text up in
-`Localization/Translations.swift` — exact keys first, then templates where `{}` stands for an
-interpolated value, longest literal fragments first, translating captured values once more. The
-language is configured at launch (System follows the global `AppleLanguages`). Changing it
+`tr` returns the input when Simplified Chinese is active; otherwise it looks the text up in the
+active language's table — English in `Localization/Translations.swift` plus the `Translations+*.swift`
+feature tables, Traditional Chinese (Taiwan terms) in `Translations+TraditionalChinese.swift`, Japanese
+in `Translations+Japanese.swift`. The Traditional Chinese and Japanese tables carry exactly the same keys
+as all English tables (`MultiLanguageTests` checks keys and placeholder counts), so a new string needs
+all three. Lookup is exact keys first, then templates where `{}` stands for an interpolated value,
+longest literal fragments first, translating captured values once more. A key missing from the
+Traditional Chinese table falls back to an ICU Hans→Hant conversion of the source; a key missing from
+the Japanese table falls back to English. The language is configured at launch (System follows the
+global `AppleLanguages`: zh-Hant/TW/HK/MO → Traditional, other zh → Simplified, ja → Japanese, anything
+else → English). Static strings for Shortcuts and widgets live in `App/<lang>.lproj` and
+`Widget/<lang>.lproj` (en, zh-Hant, ja); the widget reads the app's language from the snapshot. Changing it
 reconfigures `L10n`, rebuilds the main window and update prompt through `.id(language)`, rebuilds the
 app menu and redraws the menu bar; popovers are created on open. Names supplied by macOS follow the
 app's `AppleLanguages`, which changes at the next launch. Dates use `L10n.locale`. `--snapshot <dir> --language en` renders English screenshots and

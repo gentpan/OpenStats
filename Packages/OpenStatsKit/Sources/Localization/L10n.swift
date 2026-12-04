@@ -1,20 +1,46 @@
 import Foundation
 
-/// 界面语言。源代码里的文案是简体中文；选择英文时，`tr` 在显示前把中文换成英文。
+/// 界面语言。源代码里的文案是简体中文；选择其他语言时，`tr` 在显示前把中文换成对应译文。
 ///
 /// 翻译表以中文原文为键：没有插值的文案精确匹配；带插值的文案用 `{}` 表示插入的内容，
-/// 例如 “{} 个进程” → “{} processes”，英文里可以写 `{1}`、`{2}` 调整顺序。
+/// 例如 “{} 个进程” → “{} processes”，译文里可以写 `{1}`、`{2}` 调整顺序。
 public enum AppLanguage: String, CaseIterable, Sendable {
-    case system, chinese, english
+    case system, chinese, traditionalChinese, english, japanese
 
-    /// 跟随系统时，系统首选语言是中文就用中文，否则用英文。
+    /// 跟随系统时按系统首选语言选择：繁体中文地区用繁体，其他中文用简体，日语用日语，其余用英文。
     /// 读全局偏好而不是 Locale.preferredLanguages：后者会被应用自己写入的 AppleLanguages 覆盖
     public var resolved: AppLanguage {
         guard self == .system else { return self }
         let global = CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
                                             kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
-        let preferred = (global?.first ?? Locale.preferredLanguages.first ?? "zh").lowercased()
-        return preferred.hasPrefix("zh") ? .chinese : .english
+        return Self.resolve(preferred: global?.first ?? Locale.preferredLanguages.first ?? "zh")
+    }
+
+    /// 系统语言代码（zh-Hans-CN、zh-TW、ja-JP、en……）对应的界面语言
+    public static func resolve(preferred: String) -> AppLanguage {
+        let code = preferred.lowercased().replacingOccurrences(of: "_", with: "-")
+        let parts = code.split(separator: "-").map(String.init)
+        switch parts.first {
+        case "zh":
+            if parts.contains("hans") { return .chinese }
+            if parts.contains("hant") || parts.contains("tw") || parts.contains("hk") || parts.contains("mo") { return .traditionalChinese }
+            return .chinese
+        case "ja":
+            return .japanese
+        default:
+            return .english
+        }
+    }
+
+    /// 写入 AppleLanguages 的语言代码；跟随系统时为 nil
+    var languageCode: String? {
+        switch self {
+        case .system: nil
+        case .chinese: "zh-Hans"
+        case .traditionalChinese: "zh-Hant"
+        case .english: "en"
+        case .japanese: "ja"
+        }
     }
 
     /// 让系统提供的文字（日期、显示器名称、应用名称）与界面语言一致：写入应用自己的 AppleLanguages，下次启动生效
@@ -23,17 +49,13 @@ public enum AppLanguage: String, CaseIterable, Sendable {
         let region = (CFPreferencesCopyValue("AppleLocale" as CFString, kCFPreferencesAnyApplication,
                                              kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? String)
             .map { Locale(identifier: $0).region?.identifier ?? "US" } ?? "US"
-        switch self {
-        case .system:
+        guard let code = languageCode else {
             defaults.removeObject(forKey: "AppleLanguages")
             defaults.removeObject(forKey: "AppleLocale")
-        case .chinese:
-            defaults.set(["zh-Hans"], forKey: "AppleLanguages")
-            defaults.set("zh_Hans_\(region)", forKey: "AppleLocale")
-        case .english:
-            defaults.set(["en"], forKey: "AppleLanguages")
-            defaults.set("en_\(region)", forKey: "AppleLocale")
+            return
         }
+        defaults.set([code], forKey: "AppleLanguages")
+        defaults.set(code.replacingOccurrences(of: "-", with: "_") + "_\(region)", forKey: "AppleLocale")
     }
 }
 
@@ -45,10 +67,35 @@ public enum L10n {
 
     public static var isEnglish: Bool { language == .english }
 
-    /// 格式化日期用的地区：英文界面用英文月份名，地区沿用系统设置
+    /// 界面用中文（简体或繁体）：只有中文的数据（例如第三方返回的中文说明）可以直接显示
+    public static var isChinese: Bool { language == .chinese || language == .traditionalChinese }
+
+    /// 格式化日期用的地区：简体中文沿用系统设置；其他语言换成对应语言的月份名等，地区沿用系统设置
     public static var locale: Locale {
-        guard isEnglish else { return .current }
-        return Locale(identifier: "en_" + (Locale.current.region?.identifier ?? "US"))
+        guard let code = language.languageCode, language != .chinese else { return .current }
+        return Locale(identifier: code.replacingOccurrences(of: "-", with: "_") + "_" + (Locale.current.region?.identifier ?? "US"))
+    }
+
+    /// 系统接口取地区名、语言名等用的语言代码
+    public static var languageIdentifier: String { language.languageCode ?? "zh-Hans" }
+
+    /// 数据里同时有中文和英文两种写法（地名、运营商等）时选一种：中文界面用中文（繁体界面转成繁体），其他语言用英文
+    public static func pick(chinese: String, english: String) -> String {
+        switch language {
+        case .chinese, .system: chinese
+        case .traditionalChinese: traditional(chinese)
+        case .english, .japanese: english
+        }
+    }
+
+    /// 只有中文的数据在繁体界面下逐字转成繁体，其他语言原样返回
+    public static func chineseText(_ text: String) -> String {
+        language == .traditionalChinese ? traditional(text) : text
+    }
+
+    /// 简体到繁体的逐字转换（系统 ICU 的 Hans-Hant），用于翻译表没有收录的文字
+    public static func traditional(_ text: String) -> String {
+        text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
     }
 
     public static func configure(_ language: AppLanguage) {
@@ -63,14 +110,30 @@ public enum L10n {
     nonisolated(unsafe) private static var misses = Set<String>()
 
     static func translate(_ text: String) -> String {
-        guard language == .english, containsChinese(text) else { return text }
+        guard language != .chinese, language != .system, containsChinese(text) else { return text }
         lock.lock()
         defer { lock.unlock() }
         if let cached = cache[text] { return cached }
-        let result = Translations.shared.translate(text) ?? {
-            recordMiss(text)
-            return text
-        }()
+        let result: String
+        switch language {
+        case .traditionalChinese:
+            // 表里没有的条目逐字转成繁体，至少字形一致
+            result = Translations.traditionalChinese.translate(text) ?? {
+                recordMiss(text)
+                return traditional(text)
+            }()
+        case .japanese:
+            // 表里没有的条目退回英文
+            result = Translations.japanese.translate(text) ?? Translations.shared.translate(text) ?? {
+                recordMiss(text)
+                return text
+            }()
+        default:
+            result = Translations.shared.translate(text) ?? {
+                recordMiss(text)
+                return text
+            }()
+        }
         // 带数字的文案不断变化，缓存设上限
         if cache.count > 4000 { cache.removeAll(keepingCapacity: true) }
         cache[text] = result
@@ -93,15 +156,18 @@ public enum L10n {
     }
 }
 
-/// 界面文案：英文界面下返回译文，否则原样返回
+/// 界面文案：非简体中文界面下返回对应译文，简体中文原样返回
 @inline(__always)
 public func tr(_ text: String) -> String {
     L10n.translate(text)
 }
 
-/// 翻译表：精确匹配表与带 `{}` 的模板
+/// 翻译表：精确匹配表与带 `{}` 的模板。每种语言一个实例
 final class Translations: @unchecked Sendable {
-    static let shared = Translations()
+    /// 英文
+    static let shared = Translations(tables: Translations.tables)
+    static let traditionalChinese = Translations(tables: [Translations.traditionalChineseTable])
+    static let japanese = Translations(tables: [Translations.japaneseTable])
 
     private var exact: [String: String] = [:]
     private var templates: [Template] = []
@@ -112,13 +178,17 @@ final class Translations: @unchecked Sendable {
         let english: String
     }
 
-    private init() {
-        for table in Translations.tables {
+    /// 原文 → 译文（测试用来核对各语言表的键集合与占位符）
+    private(set) var entries: [String: String] = [:]
+
+    private init(tables: [String]) {
+        for table in tables {
             for line in table.split(separator: "\n", omittingEmptySubsequences: true) {
                 let parts = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
                 guard parts.count == 2 else { continue }
                 let source = String(parts[0]).replacingOccurrences(of: "\\n", with: "\n")
                 let english = String(parts[1]).replacingOccurrences(of: "\\n", with: "\n")
+                entries[source] = english
                 if source.contains("{}") {
                     let fragments = source.components(separatedBy: "{}")
                     let pattern = "^" + fragments.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "(.*?)") + "$"

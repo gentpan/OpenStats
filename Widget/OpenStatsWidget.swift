@@ -36,7 +36,7 @@ enum WidgetLanguage {
             L10n.configure(.system)
             return
         }
-        L10n.configure(snapshot.english ? .english : .chinese)
+        L10n.configure(snapshot.language.flatMap(AppLanguage.init(rawValue:)) ?? (snapshot.english ? .english : .chinese))
     }
 }
 
