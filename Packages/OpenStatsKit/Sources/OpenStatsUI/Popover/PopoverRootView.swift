@@ -208,7 +208,7 @@ extension View {
     func collapseButton(_ section: PopoverSection, settings: AppSettings) -> some View {
         HStack(spacing: DS.Space.s1) {
             self
-            MiniIconButton(systemName: "chevron.up", help: tr("收起")) {
+            MiniIconButton(systemName: "chevron.up", help: tr("收起"), showsTooltip: false) {
                 withAnimation(DS.Motion.quick) { settings.setExpanded(section, false) }
             }
         }
@@ -276,10 +276,20 @@ struct CopyableText: View {
 struct MiniIconButton: View {
     let systemName: String
     let help: String
+    /// 点击后按钮自己会被移除的（收起区块）不挂原生 tooltip，原因同 `CollapsedSection`（#23）
+    var showsTooltip = true
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
+        if showsTooltip {
+            button.help(help)
+        } else {
+            button
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .dsFont(.xs, weight: .semibold)
@@ -290,7 +300,6 @@ struct MiniIconButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(help)
         .accessibilityLabel(help)
     }
 }
