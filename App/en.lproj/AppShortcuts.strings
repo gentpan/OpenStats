@@ -1,0 +1,11 @@
+/* 快捷指令与 Siri 的触发短语 */
+"用 ${applicationName} 查看 CPU 占用" = "Check CPU usage in ${applicationName}";
+"用 ${applicationName} 查看 CPU 温度" = "Check CPU temperature in ${applicationName}";
+"用 ${applicationName} 查看内存占用" = "Check memory usage in ${applicationName}";
+"用 ${applicationName} 查看磁盘空间" = "Check disk space in ${applicationName}";
+"用 ${applicationName} 查看电池" = "Check battery in ${applicationName}";
+"用 ${applicationName} 查看网速" = "Check network speed in ${applicationName}";
+"用 ${applicationName} 查看公网 IP" = "Check public IP in ${applicationName}";
+"用 ${applicationName} 开启防休眠" = "Turn on Keep Awake in ${applicationName}";
+"用 ${applicationName} 关闭防休眠" = "Turn off Keep Awake in ${applicationName}";
+"用 ${applicationName} 释放内存" = "Free memory with ${applicationName}";

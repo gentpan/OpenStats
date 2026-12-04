@@ -34,6 +34,8 @@ public final class AppModel {
     @ObservationIgnored public let hub: MetricsHub
 
     public var isMainWindowVisible = false
+    /// 桌面上放了电池小组件：要定期读蓝牙设备电量写进小组件快照
+    var widgetsNeedBluetooth = false
     /// 被其他应用占用、没能注册的快捷键
     public var hotKeyConflicts: Set<HotKeyAction> = []
     /// 当前打开的菜单栏详情弹窗；合并模式的弹窗切到某一项时也是这一项
@@ -142,6 +144,7 @@ public final class AppModel {
     var bluetoothDemand: BluetoothController.Demand {
         if (isMainWindowVisible && settings.panelTab == .battery) || openPopover == .battery { return .foreground }
         if settings.drawnMenuBarItems.contains(.battery) && (settings.bluetoothLowBatteryInMenuBar || store.battery == nil) { return .background }
+        if widgetsNeedBluetooth { return .background }
         return .off
     }
 

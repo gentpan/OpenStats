@@ -84,6 +84,8 @@ public final class AppController: NSObject, NSApplicationDelegate {
         applyHotKeys()
         model.sync.presentationAnchor = { [weak self] in self?.mainWindow.nsWindow }
         model.sync.start()
+        // 快捷指令、控制中心控件与小组件快照
+        SystemIntegration.start(model: model)
 
         // 开发调试：--show-panel [overview|cpu|memory|network|gpu|disk|temperature|fan|battery] 启动后展开并固定弹窗
         // （overview 是合并模式的状态总览；合并模式下给某一项则打开面板并切到这一项）；--show-window 打开主窗口；
@@ -143,6 +145,11 @@ public final class AppController: NSObject, NSApplicationDelegate {
         if model.fans.mode != .automatic || model.keepAwake.lidClosedActive {
             model.helper.restoreDefaultsSynchronously()
         }
+    }
+
+    /// openstats://command/…：控制中心控件在应用没运行时用它拉起应用并执行操作
+    public func application(_ application: NSApplication, open urls: [URL]) {
+        SystemIntegration.handle(urls)
     }
 
     /// 再次打开应用（访达或启动台）时显示主窗口
