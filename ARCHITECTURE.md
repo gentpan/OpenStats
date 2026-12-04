@@ -344,8 +344,22 @@ deletes everything on `DELETE /account`.
 - Disk activity diffs `IOBlockStorageDriver` statistics; SSD health reads the NVMe SMART log
   through the system `NVMeSMARTLib` plug-in (no root).
 - `HistoryRecorder` folds each sample into a per-minute record (averages, CPU and temperature
-  peaks, worst memory pressure) and writes it to `history.sqlite`; records older than 8 days are
-  pruned hourly. Queries bucket by 1, 5 or 30 minutes and charts break lines across gaps.
+  peaks, worst memory pressure) and writes it to `history.sqlite`. Retention is 7, 30 or 90 days:
+  per-minute rows are kept for 8 days; with 7 days older rows are deleted hourly, with 30 / 90 days they
+  are folded into one row per hour in `samples_hourly` (averages averaged, peaks maxed) and those rows are
+  deleted after the retention. Queries read both tables and bucket by 1, 5, 30 or 120 minutes; charts break
+  lines across gaps. The History page exports the current range as CSV or JSON (`HistoryExport`).
+
+## Metrics API and remote monitoring
+
+The dashboard server (`DashboardServer`, LAN-only) serves the page and its data (`/api/v1/dashboard`), plus
+`/api/v1/snapshot` (`RemoteSnapshot` JSON) and `/metrics` (Prometheus text, `PrometheusFormat`). The two API
+endpoints need the token from Settings · Dashboard (`Authorization: Bearer` or `?token=`) unless the peer is a
+loopback address; a browser `fetch` of `/metrics` (`Sec-Fetch-Dest: empty`, i.e. a dashboard page opened before
+the rename) still gets the page data. The listener publishes `_openstats._tcp` over Bonjour. `RemoteMonitor`
+polls the devices added in Settings every 2 s while the Remote page, the combined panel's overview or the
+dashboard settings are visible, and not at all otherwise; `RemoteHTTP` speaks plain HTTP/1.1 over
+`NWConnection`, so LAN addresses are not subject to ATS.
 
 ## Localization
 
