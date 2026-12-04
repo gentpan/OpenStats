@@ -110,6 +110,17 @@ final class MenuBarController: NSObject {
         }
     }
 
+    /// 各个图标此刻的可见状态与位置，用来判断是否被系统隐藏或被挤掉
+    func placements() -> [StatusItemPlacement] {
+        items.map { entry in
+            let window = entry.statusItem.button?.window
+            return StatusItemPlacement(isVisible: entry.statusItem.isVisible,
+                                       windowOnScreen: window?.isVisible ?? false,
+                                       frame: window?.frame,
+                                       occluded: window.map { !$0.occlusionState.contains(.visible) } ?? true)
+        }
+    }
+
     // MARK: 点击
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {

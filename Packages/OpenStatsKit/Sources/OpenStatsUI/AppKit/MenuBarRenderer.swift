@@ -24,6 +24,11 @@ struct MenuBarReading {
     /// 附在电池项旁的蓝牙设备：电量低的那一个，或没有电池的 Mac 上电量最低的那一个
     var bluetoothDevice: (symbol: String, percent: Int)?
     var keepAwake = false
+    /// “传感器温度”项：每个选定传感器的标签与读数，按设置里的顺序
+    var sensorReadings: [(label: String, value: Double?)] = []
+    /// 当前出口：Wi-Fi 项与网速的“接口图标”样式用
+    var link: NetworkLinkStatus?
+    var wifiShowsSignal = true
 
     /// 蓝牙设备电量低于这个百分比才在菜单栏提示
     static let lowBluetoothPercent = 20
@@ -52,6 +57,12 @@ struct MenuBarReading {
             bluetoothDevice = (lowest.device.kind.symbol, lowest.percent)
         }
         keepAwake = model.keepAwake.isActive
+        let average = model.settings.menuBarTemperatureAverage
+        sensorReadings = model.settings.menuBarSensors.map { source in
+            (source.menuBarLabel, source.value(sensors: store.sensors, ssd: store.diskHealth?.temperature, average: average))
+        }
+        link = model.networkLink.status
+        wifiShowsSignal = model.settings.wifiShowsSignal
     }
 
     init() {}
@@ -77,6 +88,8 @@ struct MenuBarReading {
         reading.fanRPM = 1840
         reading.battery = 0.82
         reading.batteryHistory = Array(repeating: 0.82, count: 30)
+        reading.sensorReadings = [("GPU", 47), ("SSD", 39)]
+        reading.link = NetworkLinkStatus(egress: .wifi, physical: .wifi, ssid: "Home", signalBars: 3)
         return reading
     }()
 
@@ -106,6 +119,18 @@ struct MenuBarReading {
             case .battery:
                 battery.map { tr("电池 \(Format.percent($0))") + (batteryCharging ? tr("，充电中") : "") }
                     ?? bluetoothDevice.map { tr("蓝牙设备电量 \($0.percent)%") }
+            case .sensors:
+                sensorReadings.isEmpty ? nil : sensorReadings.map { entry in
+                    "\(entry.label) \(entry.value.map { Format.temperature($0, fahrenheit: fahrenheit) } ?? "—")"
+                }.joined(separator: "\n")
+            case .wifi:
+                link.map { link in
+                    switch link.physical {
+                    case .wifi: link.ssid.map { "Wi-Fi \($0)" } ?? "Wi-Fi"
+                    case .ethernet: tr("有线网络")
+                    case .tunnel, .offline: tr("未联网")
+                    }
+                }
             }
         }
         .joined(separator: "\n")
@@ -260,18 +285,26 @@ enum MenuBarRenderer {
             let (value, history) = reading.percent(item)
             return percentSegment(item: item, value: value, history: history, style: style, colorizeHighLoad: colorizeHighLoad)
         case .network:
-            return networkSegment(upload: reading.upload, download: reading.download, style: networkStyle)
+            return networkSegment(upload: reading.upload, download: reading.download, style: networkStyle, link: reading.link)
         case .temperature:
             return textSegment(item: item, value: temperatureText(reading, fahrenheit: fahrenheit), sample: "100°", style: style)
         case .fan:
             return textSegment(item: item, value: fanText(reading), sample: "8888", style: style)
         case .battery:
             return batterySegment(reading: reading, style: style, colorizeHighLoad: colorizeHighLoad)
+        case .sensors:
+            return sensorsSegment(reading: reading, style: style, fahrenheit: fahrenheit)
+        case .wifi:
+            return wifiSegment(reading: reading, style: style)
         }
     }
 
     private static func temperatureText(_ reading: MenuBarReading, fahrenheit: Bool) -> String {
-        reading.temperature.map { celsius -> String in
+        temperatureText(reading.temperature, fahrenheit: fahrenheit)
+    }
+
+    private static func temperatureText(_ value: Double?, fahrenheit: Bool) -> String {
+        value.map { celsius -> String in
             let degrees = fahrenheit ? celsius * 9 / 5 + 32 : celsius
             return "\(Int(degrees.rounded()))°"
         } ?? "—"
@@ -297,6 +330,55 @@ enum MenuBarRenderer {
                 }
             }
         }
+    }
+
+    /// 传感器温度：每个选定的传感器一组标签 + 数值，并排画在同一项里；图标风格在最前面放一个温度计。
+    /// 一个都没选时画一个占位，这一项不会从菜单栏消失
+    private static func sensorsSegment(reading: MenuBarReading, style: MenuBarStyle, fahrenheit: Bool) -> Segment {
+        let entries = reading.sensorReadings.isEmpty ? [(label: MenuBarItem.sensors.menuBarLabel, value: Double?.none)]
+            : reading.sensorReadings
+        let parts = entries.map { entry -> Segment in
+            let text = temperatureText(entry.value, fahrenheit: fahrenheit)
+            return switch style {
+            case .inline, .icon: inlineText(label: entry.label, value: text, sample: "100°", alert: false)
+            default: stackedText(label: entry.label, value: text, sample: "100°", alert: false, centered: style == .stackedCenter)
+            }
+        }
+        let values = combine(parts, gap: Metrics.innerGap * 2)
+        return style == .icon ? combine([symbolSegment("thermometer.medium"), values]) : values
+    }
+
+    /// Wi-Fi：网络名（读不到时写 Wi-Fi），开了信号强度时前面加一个按格数填充的 Wi-Fi 图标；
+    /// 不在 Wi-Fi 上时写“有线”或“离线”。图标风格总是带图标
+    private static func wifiSegment(reading: MenuBarReading, style: MenuBarStyle) -> Segment {
+        let link = reading.link
+        let text: String
+        let symbol: String
+        var variable: Double?
+        switch link?.physical {
+        case .wifi?:
+            text = link?.ssid.map { NetworkLinkStatus.truncated($0) } ?? "Wi-Fi"
+            symbol = "wifi"
+            if reading.wifiShowsSignal, let bars = link?.signalBars { variable = Double(max(0, bars - 1)) / 3 }
+        case .ethernet?:
+            text = tr("有线")
+            symbol = NetworkLinkKind.ethernet.symbol
+        case .tunnel?, .offline?:
+            text = tr("离线")
+            symbol = "wifi.slash"
+        case nil:
+            text = "—"
+            symbol = "wifi"
+        }
+        let showsSymbol = style == .icon || (reading.wifiShowsSignal && link?.physical == .wifi)
+        let label = MenuBarItem.wifi.menuBarLabel
+        let body: Segment = switch style {
+        case .icon: inlineValue(text, sample: "", alert: false)
+        case .inline: inlineText(label: label, value: text, sample: "", alert: false)
+        default: stackedText(label: label, value: text, sample: "", alert: false, centered: style == .stackedCenter)
+        }
+        guard showsSymbol else { return body }
+        return combine([symbolSegment(symbol, variableValue: variable), body])
     }
 
     /// 电池：按电量画图形，电量低时着色为警示；充电中在前面加一道闪电。
@@ -603,10 +685,13 @@ enum MenuBarRenderer {
         }
     }
 
-    private static func symbolSegment(_ name: String) -> Segment {
+    /// `variableValue` 给支持可变值的符号（Wi-Fi 信号格数）用
+    private static func symbolSegment(_ name: String, variableValue: Double? = nil) -> Segment {
         let configuration = NSImage.SymbolConfiguration(pointSize: Metrics.symbolSize, weight: .medium)
             .applying(.init(paletteColors: [.labelColor]))
-        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(configuration)
+        let base = variableValue.map { NSImage(systemSymbolName: name, variableValue: $0, accessibilityDescription: nil) }
+            ?? NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        let symbol = base?.withSymbolConfiguration(configuration)
         let size = symbol?.size ?? NSSize(width: Metrics.symbolSize, height: Metrics.symbolSize)
         return Segment(width: ceil(size.width)) { rect in
             symbol?.draw(in: NSRect(x: rect.minX, y: rect.midY - size.height / 2, width: size.width, height: size.height))
@@ -615,7 +700,8 @@ enum MenuBarRenderer {
 
     // MARK: 网速
 
-    private static func networkSegment(upload: Double?, download: Double?, style: NetworkMenuStyle) -> Segment {
+    private static func networkSegment(upload: Double?, download: Double?, style: NetworkMenuStyle,
+                                       link: NetworkLinkStatus? = nil) -> Segment {
         let up = upload.map { Format.menuBarRate($0) } ?? "— KB/s"
         let down = download.map { Format.menuBarRate($0) } ?? "— KB/s"
 
@@ -649,6 +735,10 @@ enum MenuBarRenderer {
             let upSegment = inlineText(label: "↑", value: up, sample: "999 KB/s", alert: false)
             let downSegment = inlineText(label: "↓", value: down, sample: "999 KB/s", alert: false)
             return combine([upSegment, downSegment], gap: Metrics.innerGap * 2)
+        case .interfaceIcon:
+            // 当前出口的图标 + 双行箭头网速；还没读到出口时用通用的网络图标
+            let rates = networkSegment(upload: upload, download: download, style: .arrows)
+            return combine([symbolSegment(link?.egress.symbol ?? "network"), rates])
         }
     }
 

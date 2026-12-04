@@ -89,7 +89,7 @@ enum SnapshotRenderer {
             }
             write(UpdatePromptView {}, model: model, appearance: appearance,
                   to: outputDirectory.appendingPathComponent("update-prompt-\(suffix).png"))
-            for item in MenuBarItem.allCases where item != .fan {
+            for item in MenuBarItem.allCases where item.popoverOwner == nil {
                 write(PopoverRootView(item: item), model: model, appearance: appearance,
                       to: outputDirectory.appendingPathComponent("popover-\(item.rawValue)-\(suffix).png"))
             }

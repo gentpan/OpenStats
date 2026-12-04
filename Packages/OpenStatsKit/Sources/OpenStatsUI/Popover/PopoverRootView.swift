@@ -55,8 +55,9 @@ struct PopoverDetail: View {
         case .network: NetworkPopover()
         case .gpu: GPUPopover()
         case .disk: DiskPopover()
-        case .temperature, .fan: ThermalPopover(item: item)
+        case .temperature, .fan, .sensors: ThermalPopover(item: item)
         case .battery: BatteryPopover()
+        case .wifi: NetworkPopover()
         }
     }
 }

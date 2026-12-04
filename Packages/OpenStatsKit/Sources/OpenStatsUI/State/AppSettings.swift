@@ -5,6 +5,10 @@ import Observation
 
 public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
     case cpu, memory, network, gpu, disk, temperature, fan, battery
+    /// 任选的温度传感器（可以多个），见 AppSettings.menuBarSensors
+    case sensors
+    /// 当前 Wi-Fi 网络名
+    case wifi
 
     public var id: String { rawValue }
 
@@ -18,6 +22,8 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: tr("CPU 温度")
         case .fan: tr("风扇转速")
         case .battery: tr("电池")
+        case .sensors: tr("传感器温度")
+        case .wifi: "Wi-Fi"
         }
     }
 
@@ -31,6 +37,8 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: tr("CPU 核心最高温度")
         case .fan: tr("转速最高的风扇")
         case .battery: tr("电量与充电状态；没有电池的 Mac 显示蓝牙设备电量")
+        case .sensors: tr("选定传感器的温度")
+        case .wifi: tr("当前 Wi-Fi 网络名")
         }
     }
 
@@ -45,6 +53,8 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: "TMP"
         case .fan: "FAN"
         case .battery: "BAT"
+        case .sensors: "TMP"
+        case .wifi: "WIFI"
         }
     }
 
@@ -59,6 +69,8 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: tr("温度")
         case .fan: tr("风扇")
         case .battery: tr("电池")
+        case .sensors: tr("温度")
+        case .wifi: tr("网络")
         }
     }
 
@@ -73,6 +85,17 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: [.thermalSensors, .thermalFans, .thermalPower]
         case .fan: [.thermalFans, .thermalSensors, .thermalPower]
         case .battery: [.batteryHistory, .batteryHealth, .batteryBluetooth]
+        case .sensors: Self.temperature.popoverSections
+        case .wifi: Self.network.popoverSections
+        }
+    }
+
+    /// 与另一项共用同一个详情弹窗（区块开关也共用）：风扇、传感器用温度的，Wi-Fi 用网络的
+    var popoverOwner: MenuBarItem? {
+        switch self {
+        case .fan, .sensors: .temperature
+        case .wifi: .network
+        default: nil
         }
     }
 
@@ -86,6 +109,8 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .temperature: "thermometer.medium"
         case .fan: "fan"
         case .battery: "battery.75"
+        case .sensors: "sensor"
+        case .wifi: "wifi"
         }
     }
 }
@@ -201,7 +226,7 @@ public enum MenuBarStyle: String, CaseIterable, Identifiable, Sendable {
     /// 温度、风扇没有百分比，图形类风格画不出来，只给文字类的三种
     static func options(for item: MenuBarItem) -> [MenuBarStyle] {
         switch item {
-        case .temperature, .fan: [.stacked, .stackedCenter, .inline, .icon]
+        case .temperature, .fan, .sensors, .wifi: [.stacked, .stackedCenter, .inline, .icon]
         default: allCases
         }
     }
@@ -239,6 +264,8 @@ public enum MenuBarStyle: String, CaseIterable, Identifiable, Sendable {
 
 public enum NetworkMenuStyle: String, CaseIterable, Identifiable, Sendable {
     case dots, arrows, inline
+    /// 网速旁显示当前出口的图标：Wi-Fi、有线、VPN / 隧道、离线
+    case interfaceIcon
 
     public var id: String { rawValue }
 
@@ -247,6 +274,7 @@ public enum NetworkMenuStyle: String, CaseIterable, Identifiable, Sendable {
         case .dots: tr("双行圆点")
         case .arrows: tr("双行箭头")
         case .inline: tr("单行")
+        case .interfaceIcon: tr("接口图标")
         }
     }
 }
@@ -377,8 +405,9 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .memory: self = .memory
         case .network: self = .network
         case .disk: self = .disk
-        case .temperature, .fan: self = .thermal
+        case .temperature, .fan, .sensors: self = .thermal
         case .battery: self = .battery
+        case .wifi: self = .network
         }
     }
 }
@@ -437,6 +466,14 @@ public final class AppSettings {
     /// 温度与风扇两项都开着时合成一个双行项目：上面温度、下面转速
     public var mergeTemperatureFan: Bool {
         didSet { defaults.set(mergeTemperatureFan, forKey: Keys.mergeTemperatureFan) }
+    }
+    /// 菜单栏“传感器温度”项显示的传感器，按显示顺序（SensorSource.id）
+    public var menuBarSensors: [SensorSource] {
+        didSet { defaults.set(menuBarSensors.map(\.id), forKey: Keys.menuBarSensors) }
+    }
+    /// 菜单栏 Wi-Fi 项在网络名旁显示信号强度
+    public var wifiShowsSignal: Bool {
+        didSet { defaults.set(wifiShowsSignal, forKey: Keys.wifiShowsSignal) }
     }
     /// 弹窗“按应用汇总”与仪表盘“高占用进程”显示多少条；0 表示各自的默认条数
     public var rankingRows: Int {
@@ -582,6 +619,8 @@ public final class AppSettings {
         useFahrenheit = defaults.bool(forKey: Keys.useFahrenheit)
         menuBarTemperatureAverage = defaults.bool(forKey: Keys.menuBarTemperatureAverage)
         mergeTemperatureFan = defaults.bool(forKey: Keys.mergeTemperatureFan)
+        menuBarSensors = defaults.stringArray(forKey: Keys.menuBarSensors).map(SensorSource.parse) ?? [.group(.gpu)]
+        wifiShowsSignal = defaults.object(forKey: Keys.wifiShowsSignal) as? Bool ?? true
         rankingRows = Self.rankingRowOptions.contains(defaults.integer(forKey: Keys.rankingRows))
             ? defaults.integer(forKey: Keys.rankingRows) : 0
         lidModeBatteryFloor = Self.batteryFloorOptions.contains(defaults.integer(forKey: Keys.lidModeBatteryFloor))
@@ -710,6 +749,8 @@ public final class AppSettings {
         static let useFahrenheit = "useFahrenheit"
         static let menuBarTemperatureAverage = "menuBarTemperatureAverage"
         static let mergeTemperatureFan = "mergeTemperatureFan"
+        static let menuBarSensors = "menuBarSensors"
+        static let wifiShowsSignal = "wifiShowsSignal"
         static let rankingRows = "rankingRows"
         static let lidModeBatteryFloor = "lidModeBatteryFloor"
         static let fanSafetyTemperature = "fanSafetyTemperature"

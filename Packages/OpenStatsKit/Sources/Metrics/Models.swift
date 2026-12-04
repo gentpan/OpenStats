@@ -227,10 +227,13 @@ public struct TemperatureSummary: Sendable, Equatable, Identifiable {
 public struct SensorReadings: Sendable, Equatable {
     public var temperatures: [TemperatureSummary]
     public var fans: [FanState]
+    /// 菜单栏单独显示的传感器读数，按 SMC 键名（例如 Tp09）
+    public var individual: [String: Double]
 
-    public init(temperatures: [TemperatureSummary], fans: [FanState]) {
+    public init(temperatures: [TemperatureSummary], fans: [FanState], individual: [String: Double] = [:]) {
         self.temperatures = temperatures
         self.fans = fans
+        self.individual = individual
     }
 
     public func temperature(_ group: TemperatureGroup) -> TemperatureSummary? {

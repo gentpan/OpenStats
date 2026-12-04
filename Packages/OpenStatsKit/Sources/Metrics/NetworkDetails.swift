@@ -26,6 +26,8 @@ public struct PhysicalInterface: Sendable, Equatable {
     /// 在该服务上手动设置的 DNS；为空表示使用 DHCP / 路由器下发的地址
     public var manualDNS: [String]
     public var wifi: WiFiLink?
+    /// 这个服务是 Wi-Fi 网卡（没连上网络时 wifi 为 nil，仍可据此区分 Wi-Fi 与有线）
+    public var isWiFi = false
 }
 
 /// 默认路由走 VPN / 代理隧道时的服务名与接口（例如 Surge、utun6）
@@ -83,7 +85,8 @@ public enum NetworkDetailsReader {
                     ipv6: addresses[service.bsdName]?.ipv6 ?? [],
                     router: ipv4State?["Router"] as? String,
                     manualDNS: manualDNS,
-                    wifi: service.isWiFi ? wifiLink(service.bsdName) : nil)
+                    wifi: service.isWiFi ? wifiLink(service.bsdName) : nil,
+                    isWiFi: service.isWiFi)
             }
         return NetworkDetails(physical: physical, tunnel: tunnel, dnsServers: dnsServers)
     }

@@ -10,8 +10,8 @@ struct CombinedPopoverView: View {
 
     var body: some View {
         let items = tabItems
-        // 风扇与温度共用一个详情页；标签对应的项目在这台 Mac 上没有时回到总览
-        let requested = model.combinedPopoverTab == .fan ? .temperature : model.combinedPopoverTab
+        // 风扇、传感器与温度共用一个详情页，Wi-Fi 与网络共用；标签对应的项目在这台 Mac 上没有时回到总览
+        let requested = model.combinedPopoverTab.map { $0.popoverOwner ?? $0 }
         let tab = requested.flatMap { items.contains($0) ? $0 : nil }
 
         PopoverFrame(width: DS.Size.dashboardPopoverWidth) {
@@ -33,7 +33,7 @@ struct CombinedPopoverView: View {
     private var tabItems: [MenuBarItem] {
         MenuBarItem.allCases.filter { item in
             switch item {
-            case .fan: false
+            case .fan, .sensors, .wifi: false
             case .battery: model.store.battery != nil
             default: true
             }
