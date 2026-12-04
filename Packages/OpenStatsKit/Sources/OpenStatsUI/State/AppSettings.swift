@@ -387,7 +387,7 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
 @MainActor
 @Observable
 public final class AppSettings {
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
 
     public var menuBarItems: Set<MenuBarItem> {
         didSet { defaults.set(menuBarItems.map(\.rawValue).sorted(), forKey: Keys.menuBarItems) }

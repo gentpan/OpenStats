@@ -339,7 +339,7 @@ private struct FanCycleButton: View {
     private func color(_ mode: FanController.Mode) -> Color {
         switch mode {
         case .automatic: hovering ? DS.Palette.textPrimary : DS.Palette.textSecondary
-        case .cooling, .custom: DS.Palette.data
+        case .cooling, .custom, .curve: DS.Palette.data
         case .maximum: DS.Palette.warning
         }
     }

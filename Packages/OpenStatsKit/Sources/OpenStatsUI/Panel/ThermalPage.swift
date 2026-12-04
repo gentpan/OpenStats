@@ -13,6 +13,9 @@ struct ThermalPage: View {
                 FanCard().frame(maxWidth: .infinity)
             }
             .fixedSize(horizontal: false, vertical: true)
+            if model.fans.mode == .curve, !(model.store.sensors?.fans.isEmpty ?? true) {
+                FanCurveCard()
+            }
             PowerCard()
             FanSafetySettings()
         }
@@ -130,7 +133,7 @@ private struct FanCard: View {
                                tone: controller.noticeIsError ? .error : .success)
                 }
 
-                Text(verbatim: tr("自定义模式下 CPU 达到 \(model.settings.fanSafetyTemperature)°C 会自动交还系统控制；退出应用时风扇恢复自动。"))
+                Text(verbatim: tr("自定义与曲线模式下 CPU 达到 \(model.settings.fanSafetyTemperature)°C 会自动交还系统控制；退出应用时风扇恢复自动。"))
                     .dsFont(.xs)
                     .foregroundStyle(DS.Palette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

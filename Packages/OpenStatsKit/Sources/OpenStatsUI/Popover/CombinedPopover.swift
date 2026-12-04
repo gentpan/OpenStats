@@ -440,7 +440,7 @@ struct FanModeMenu: View {
             label
         } else {
             Menu {
-                ForEach([FanController.Mode.automatic, .cooling, .maximum]) { mode in
+                ForEach(FanController.Mode.quickModes) { mode in
                     Toggle(mode.title, isOn: Binding(get: { selection == mode }, set: { if $0 { select(mode) } }))
                 }
             } label: {
