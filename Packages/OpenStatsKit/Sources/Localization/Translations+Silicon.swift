@@ -2,7 +2,6 @@
 
 extension Translations {
     static let silicon = #"""
-30 秒	30 sec
 3 分钟	3 min
 芯片功耗	Chip Power
 GPU 占用最多的应用	Top GPU Apps
