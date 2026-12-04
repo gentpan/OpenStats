@@ -725,7 +725,7 @@ struct FanSafetySettings: View {
 
         SettingsGroup(caption: tr("风扇设置")) {
             GroupRow(showsDivider: false) {
-                SettingRow(title: tr("安全温度"), subtitle: tr("自定义转速时，CPU 达到该温度自动恢复系统控制")) {
+                SettingRow(title: tr("安全温度"), subtitle: tr("自定义转速或曲线模式下，CPU 达到该温度自动恢复系统控制")) {
                     SegmentedControl(selection: $settings.fanSafetyTemperature,
                                      options: AppSettings.fanSafetyOptions.map { ($0, "\($0)°C") })
                         .frame(width: DS.Size.sidebarWidth + DS.Space.s12)

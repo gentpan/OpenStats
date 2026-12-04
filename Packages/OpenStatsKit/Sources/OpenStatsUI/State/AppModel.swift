@@ -121,6 +121,7 @@ public final class AppModel {
         if overview || dashboard { groups.formUnion([.cpu, .gpu]) }
         if (window && tab == .thermal) || thermalPopover { groups.formUnion(TemperatureGroup.allCases) }
         if menu.contains(.temperature) || fans.mode != .automatic || showing(.cpu, .cpu) { groups.insert(.cpu) }
+        if fans.mode == .curve { groups.formUnion(fans.curve.source.groups) }
         if showing(.gpu, .gpu) { groups.insert(.gpu) }
         if showing(.battery, .battery) { groups.insert(.battery) }
         if settings.enabledAlerts.contains(.cpuTemperature) { groups.insert(.cpu) }
@@ -207,6 +208,7 @@ public final class AppModel {
     func handle(_ snapshot: MetricsSnapshot) {
         store.apply(snapshot)
         fans.evaluateSafety()
+        fans.evaluateCurve()
         keepAwake.evaluateBattery(store.battery)
         alerts.evaluate(store)
         history.record(snapshot)
