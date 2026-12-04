@@ -313,6 +313,10 @@
     return `<div class="oc"><div class="meters"><div class="meters__row">${battery}${diskCell}</div><div class="meters__sep"></div><div class="meters__row">${net}${fan}</div></div></div>`;
   }
 
+  function fanRows() {
+    return S.fans.map((rpm, i) => `<div class="share">${irow(`风扇 ${i + 1}`, u(`${thousands(rpm)} / ${thousands(FAN_MAX[i])} RPM`))}${bar(rpm / FAN_MAX[i], "var(--os-primary)", "bar--thin")}</div>`).join("");
+  }
+
   function fanMenu(id, p) {
     const title = { auto: "自动", cool: "降温", max: "强冷" }[S.fanMode];
     const list = p.fanOpen ? `<div class="fanmenu__list" role="menu">${[["auto", "自动"], ["cool", "降温"], ["max", "强冷"]].map(([m, t]) =>
@@ -491,11 +495,10 @@
     temp(id, p) {
       const sensors = [["CPU", S.cpuTemp], ["GPU", S.gpuTemp], ["内存", S.memTemp], ["电池", S.batteryTemp], ["掌托", S.palmTemp]];
       const rows = sensors.map(([l, c]) => `<div class="share">${irow(l, `${temp(c)} / ${temp(c - 2)}`)}${bar(c / 110, tempTone(c) ? `var(--os-${tempTone(c)})` : "var(--os-primary)", "bar--thin")}</div>`).join("");
-      const fans = S.fans.map((rpm, i) => `<div class="share">${irow(`风扇 ${i + 1}`, u(`${thousands(rpm)} / ${thousands(FAN_MAX[i])} RPM`))}${bar(rpm / FAN_MAX[i], "var(--os-primary)", "bar--thin")}</div>`).join("");
       return `<div class="ph-card">${hero({ label: "CPU 最高", value: temp(S.cpuTemp), valueClass: toneClass(tempTone(S.cpuTemp)), caption: "热状态 正常",
           stats: [["GPU", temp(S.gpuTemp)], ["电池", temp(S.batteryTemp)], ["风扇", `${thousands(Math.max(...S.fans))} RPM`]] })}</div>
         ${section("温度", rows, { trail: "最高 / 平均" })}
-        ${section("风扇", `${fans}<div class="t3" style="font-size:11px">${S.fanMode === "auto" ? "由 macOS 调节" : "OpenStats 控制中"}</div>`, { trail: fanMenu(id, p) })}`;
+        ${section("风扇", `${fanRows()}<div class="t3" style="font-size:11px">${S.fanMode === "auto" ? "由 macOS 调节" : "OpenStats 控制中"}</div>`, { trail: fanMenu(id, p) })}`;
     },
 
     battery() {
@@ -597,11 +600,10 @@
     const el = FAN_DEMO.el; if (!el) return;
     el.className = "demo-card os os-panel os-panel--card";
     const share = Math.max(S.fans[0] / FAN_MAX[0], S.fans[1] / FAN_MAX[1]);
-    const fans = S.fans.map((rpm, i) => `<div class="share">${irow(`风扇 ${i + 1}`, u(`${thousands(rpm)} / ${thousands(FAN_MAX[i])} RPM`))}${bar(rpm / FAN_MAX[i], "var(--os-primary)", "bar--thin")}</div>`).join("");
     el.innerHTML = `<div class="osp-head"><div class="osp-hdr"><span class="osp-hdr__icon">${I.fan}</span><span class="osp-hdr__title">风扇</span><span class="osp-hdr__spacer"></span>${fanMenu("fan", FAN_DEMO)}</div></div>
       <div class="osp-body" style="overflow:visible">${hero({ label: "最快的风扇", value: `${thousands(Math.max(...S.fans))} RPM`, caption: S.fanMode === "auto" ? "由 macOS 调节" : "OpenStats 控制中",
         stats: [["CPU", temp(S.cpuTemp)], ["GPU", temp(S.gpuTemp)], ["转速", pct(share)]] })}
-      <div class="ps" style="margin-top:8px">${fans}${line(S.fanHistory, { h: 28 })}</div></div>`;
+      <div class="ps" style="margin-top:8px">${fanRows()}${line(S.fanHistory, { h: 28 })}</div></div>`;
   }
   const awakeEl = $("#awakeDemo");
   function renderAwakeDemo() {
