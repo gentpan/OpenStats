@@ -13,7 +13,7 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.7.6"
     # 构建号四位数字，每次 make build 加一；营销版本只在发布时用 Scripts/version.sh patch / minor 修改
-    CURRENT_PROJECT_VERSION: "0143"
+    CURRENT_PROJECT_VERSION: "0144"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     # 本地开发使用 ad-hoc 签名；发布时改为 Developer ID（见 docs/PLAN.md）
     CODE_SIGN_STYLE: Manual
@@ -33,6 +33,8 @@ targets:
     platform: macOS
     sources:
       - path: App
+        excludes:
+          - "*.entitlements"
       - path: Helper/com.openstats.helper.plist
         buildPhase:
           copyFiles:
@@ -53,11 +55,19 @@ targets:
         # 远程监控：连接局域网里其他 Mac 上的 OpenStats，并用 Bonjour 发布 / 发现监控大屏服务
         NSLocalNetworkUsageDescription: OpenStats 连接局域网里其他 Mac 上的 OpenStats，读取它们的监控数据。
         NSBonjourServices: [_openstats._tcp]
+        # macOS 14 起读取 Wi-Fi 网络名（SSID）需要定位授权；OpenStats 不读取位置
+        NSLocationUsageDescription: OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。
+        NSLocationWhenInUseUsageDescription: OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。
         # 账号登录完成后浏览器跳回 openstats://auth/callback
         CFBundleURLTypes:
           - CFBundleURLName: com.openstats.app.auth
             CFBundleURLSchemes: [openstats]
             CFBundleTypeRole: Viewer
+    # 强化运行时下申请定位授权必须带这项权限（Wi-Fi 网络名用）
+    entitlements:
+      path: App/OpenStats.entitlements
+      properties:
+        com.apple.security.personal-information.location: true
     settings:
       base:
         PRODUCT_NAME: OpenStats

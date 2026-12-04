@@ -20,5 +20,7 @@ extension Translations {
 后移	Move Later
 整组	Whole Group
 单个传感器（{}）	Individual Sensors ({})
+允许读取	Allow
+打开定位服务设置	Open Location Services
 """#
 }

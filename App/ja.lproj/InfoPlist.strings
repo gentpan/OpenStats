@@ -1,0 +1,2 @@
+"NSLocationUsageDescription" = "OpenStats は現在の Wi-Fi ネットワーク名を読み取るためだけに位置情報の許可を使用します。位置情報を読み取ったり記録したりすることはありません。";
+"NSLocationWhenInUseUsageDescription" = "OpenStats は現在の Wi-Fi ネットワーク名を読み取るためだけに位置情報の許可を使用します。位置情報を読み取ったり記録したりすることはありません。";

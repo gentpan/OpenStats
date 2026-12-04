@@ -28,6 +28,15 @@ public final class NetworkLinkMonitor {
         apply()
     }
 
+    /// 定位授权刚拿到时立即读一次，不等下一个 10 秒
+    func refreshNow() {
+        guard wanted, !paused else { return }
+        Task { [weak self] in
+            let details = await Task.detached { NetworkDetailsReader.read() }.value
+            self?.store(NetworkLinkStatus(details: details))
+        }
+    }
+
     private func apply() {
         let shouldRun = wanted && !paused
         guard shouldRun != (task != nil) else { return }

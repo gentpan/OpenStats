@@ -259,7 +259,11 @@ private struct InterfaceSection: View {
                 }
                 InfoRow(label: tr("物理地址")) { CopyableText(text: physical.hardwareAddress ?? "—") }
                 if let wifi = physical.wifi {
-                    if let ssid = wifi.ssid { InfoRow(label: tr("网络名称"), text: ssid) }
+                    if let ssid = wifi.ssid {
+                        InfoRow(label: tr("网络名称"), text: ssid)
+                    } else if model.location.state != .authorized {
+                        InfoRow(label: tr("网络名称")) { WiFiNameAccessButton() }
+                    }
                     InfoRow(label: tr("信号强度"), text: "\(wifi.rssi) dBm · \(signalQuality(wifi.rssi))")
                     InfoRow(label: tr("传输速率"), text: "\(Int(wifi.transmitRate)) Mbps")
                 }

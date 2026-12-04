@@ -33,6 +33,8 @@ public final class AppModel {
     public let dashboard: DashboardController
     /// 菜单栏 Wi-Fi 项与网速“接口图标”样式用的链路状态
     public let networkLink = NetworkLinkMonitor()
+    /// Wi-Fi 网络名需要的定位授权
+    public let location = LocationAccess()
     public let stressTest = StressTestController()
     public let remote: RemoteMonitor
     @ObservationIgnored public let hub: MetricsHub

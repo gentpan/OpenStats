@@ -36,6 +36,11 @@ public final class AppController: NSObject, NSApplicationDelegate {
         egressWindow.onVisibilityChange = { [weak self] _ in self?.updateActivationPolicy() }
         menuBar.update()
         model.networkLink.onChange = { [weak self] in self?.menuBar.refreshImages() }
+        model.location.onAuthorized = { [weak self] in
+            guard let self else { return }
+            self.model.networkLink.refreshNow()
+            Task { await self.model.network.refreshDetails() }
+        }
         // 图标全被系统隐藏或被挤掉时，打开主窗口提醒
         visibilityWatcher = MenuBarVisibilityWatcher(placements: { [weak self] in self?.menuBar.placements() ?? [] },
                                                      present: { [weak self] in
@@ -307,6 +312,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
         model.network.setVisibility(inMenuBar: model.settings.drawnMenuBarItems.contains(.network),
                                     detailVisible: model.isNetworkDetailVisible)
         model.networkLink.setWanted(model.settings.needsNetworkLink)
+        if model.settings.drawnMenuBarItems.contains(.wifi) { model.location.requestIfUndetermined() }
     }
 
     private func applyAppearance() {

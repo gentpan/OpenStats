@@ -47,5 +47,9 @@
 	<string>© 2026 OpenStats</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>OpenStats 连接局域网里其他 Mac 上的 OpenStats，读取它们的监控数据。</string>
+	<key>NSLocationUsageDescription</key>
+	<string>OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。</string>
 </dict>
 </plist>

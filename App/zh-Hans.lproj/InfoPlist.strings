@@ -1,0 +1,2 @@
+"NSLocationUsageDescription" = "OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。";
+"NSLocationWhenInUseUsageDescription" = "OpenStats 用定位授权读取当前 Wi-Fi 网络名，不会读取或记录你的位置。";

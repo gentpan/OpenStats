@@ -28,6 +28,13 @@ private struct WiFiSignalOption: View {
                 .fixedSize()
             DSToggle(isOn: $settings.wifiShowsSignal, label: tr("信号强度"))
             Spacer(minLength: 0)
+            if model.location.state != .authorized {
+                Text(tr("网络名称"))
+                    .dsFont(.xs)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .fixedSize()
+                WiFiNameAccessButton()
+            }
         }
         .padding(.leading, DS.Size.iconStandalone + DS.Space.s3)
     }
