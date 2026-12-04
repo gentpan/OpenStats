@@ -109,6 +109,11 @@ public actor MetricsHub {
         sensors.availableKeys()
     }
 
+    /// 单独读一次温度与风扇（含最低、最高转速）：快捷指令与小组件快照用，不改变常规采样范围
+    public func sampleSensors(groups: Set<TemperatureGroup>, includeFans: Bool) -> SensorReadings? {
+        sensors.sample(groups: groups, includeFans: includeFans, fanDetail: includeFans)
+    }
+
     public func stop() {
         loop?.cancel()
         loop = nil

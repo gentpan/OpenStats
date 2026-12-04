@@ -4,9 +4,9 @@ macOS 14+ menu-bar system monitor. Swift 6 language mode, AppKit status item and
 hosting SwiftUI, no third-party dependencies. The Xcode project is generated from
 `project.yml` by XcodeGen; everything testable lives in the local Swift package.
 
-- `App/` — `main.swift` and the asset catalog.
-- `Widget/` — the sandboxed WidgetKit extension (“System overview”), embedded in `Contents/PlugIns`.
-  It samples CPU, memory, disk and battery itself through `Metrics`, so it works without the app.
+- `App/` — `main.swift`, the asset catalog and the App Intents (`App/Intents`, see “Shortcuts, widgets and controls”).
+- `Widget/` — the sandboxed WidgetKit extension, embedded in `Contents/PlugIns`: the configurable “System overview”,
+  network, thermal and battery widgets, and the Control Center controls (macOS 26).
 - `Helper/` — the privileged helper (`OpenStatsHelper`) and its launchd plist, embedded in
   the app bundle for `SMAppService.daemon`.
 - `Packages/OpenStatsKit/Sources/Localization` — `tr(_:)` and the English table (see below).
@@ -346,6 +346,26 @@ deletes everything on `DELETE /account`.
 - `HistoryRecorder` folds each sample into a per-minute record (averages, CPU and temperature
   peaks, worst memory pressure) and writes it to `history.sqlite`; records older than 8 days are
   pruned hourly. Queries bucket by 1, 5 or 30 minutes and charts break lines across gaps.
+
+## Shortcuts, widgets and controls
+
+App Intents are declared in the app target (`App/Intents`, so the build extracts their metadata) and run in the app
+process through `IntentBridge` (`OpenStatsUI/State`), whose result texts are pure functions (`IntentFormat`). Their
+static titles are localized by the system from `App/en.lproj`; results are already passed through `tr`.
+
+The widget extension is sandboxed: opening the AppleSMC user client fails there (`kIOReturnNotPermitted`) and it cannot
+run `system_profiler`. CPU, memory, disk, battery and (as a fallback) network speed are sampled in the extension; CPU and GPU
+temperature, fans, Bluetooth batteries, recent network history and the keep-awake state come from a JSON snapshot that the
+app writes to `~/Library/Application Support/OpenStats/Widget/snapshot.json` (`WidgetShare` in `Metrics`). The extension
+reads it through a read-only `home-relative-path` temporary exception rather than an App Group, because ad-hoc builds have
+no team ID and macOS 15 asks before opening a `group.` container. `WidgetPublisher` rewrites the keep-awake part on every
+change and the readings once a minute, only while a widget that needs them is placed (`WidgetCenter` configurations,
+checked every 10 minutes); readings older than 5 minutes are treated as missing.
+
+Controls cannot reach the app's state, so their intents only forward: when the app runs they post a Darwin notification
+(`com.openstats.command.<action>`), otherwise they open `openstats://command/<action>`, which launches the app and is
+handled in `application(_:open:)`. “Open OpenStats” always uses the link so the system activates the app. The sign-in
+callback (`openstats://auth/…`) is not a command and is ignored there.
 
 ## Localization
 

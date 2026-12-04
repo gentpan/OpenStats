@@ -91,6 +91,10 @@ targets:
       path: Widget/OpenStatsWidget.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # 只读主应用写的小组件快照（温度、风扇、蓝牙电量与防休眠状态，见 Metrics/WidgetShare.swift）。
+        # 不用 App Group：ad-hoc 签名没有 Team ID，macOS 15 起 group 容器会弹出访问其他应用数据的授权
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Application Support/OpenStats/Widget/
     settings:
       base:
         PRODUCT_NAME: OpenStatsWidget
@@ -99,6 +103,8 @@ targets:
     dependencies:
       - package: OpenStatsKit
         product: Metrics
+      - package: OpenStatsKit
+        product: Localization
 
   OpenStatsHelper:
     type: tool
