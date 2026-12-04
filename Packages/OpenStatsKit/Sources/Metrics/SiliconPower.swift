@@ -1,5 +1,16 @@
 import Foundation
 
+/// Apple 芯片专有的指标（功率轨道、按进程 GPU、进程能耗、核心频率）在 Intel 机型上不显示
+public enum Silicon {
+    public static let isAppleSilicon: Bool = {
+        #if arch(arm64)
+        true
+        #else
+        false
+        #endif
+    }()
+}
+
 // MARK: - 功率轨道
 
 /// IOReport Energy Model 里 CPU、GPU 以外可单独读出的功率轨道

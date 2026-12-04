@@ -14,6 +14,8 @@ struct ThermalPage: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             PowerCard()
+            EnergyFlowCard()
+            StressTestCard()
             FanSafetySettings()
         }
     }

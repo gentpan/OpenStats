@@ -222,7 +222,8 @@ private struct CPUHero: View {
                                      tone: temperature.map { Tone.forTemperatureText($0.maximum) } ?? .neutral,
                                      help: tr("各核心里的最高温度")),
                             HeroStat(label: tr("热状态"), value: thermal.title, tone: thermal.tone, help: ThermalStateInfo.help),
-                        ])
+                            throttleStat(store.throttle),
+                        ].compactMap { $0 })
             if isDetailPage {
                 HStack(spacing: DS.Space.s2) {
                     PercentAxis(height: DS.Size.chartHeight * 2)
@@ -260,6 +261,15 @@ private struct CPUHero: View {
                 }
             }
         }
+    }
+
+    /// 降频状态：只有 Apple 芯片读得到核心频率
+    private func throttleStat(_ throttle: ThrottleStatus?) -> HeroStat? {
+        guard Silicon.isAppleSilicon else { return nil }
+        guard let throttle else { return HeroStat(label: tr("降频"), value: "—") }
+        let help = throttle.frequencyRatio.map { tr("性能核平均频率为最高频率的 \(Format.percent($0))") }
+        return HeroStat(label: tr("降频"), value: throttle.isThrottling ? tr("正在降频") : tr("无"),
+                        tone: throttle.isThrottling ? .warning : .neutral, help: help)
     }
 
     private func status(_ total: Double) -> String {
@@ -696,6 +706,11 @@ struct GPUPopover: View {
                     InfoRow(label: tr("占用内存"), text: gpu?.memoryInUse.map { Format.bytes($0) } ?? "—")
                     InfoRow(label: tr("平均温度"), text: temperature.map { Format.temperature($0.average, fahrenheit: settings.useFahrenheit) } ?? "—")
                 }
+            case .gpuPower where Silicon.isAppleSilicon:
+                ChipPowerSection(power: power)
+            case .gpuApps where Silicon.isAppleSilicon:
+                GPUAppsSection(usage: store.gpuProcesses,
+                               rowCount: isDetailPage ? max(10, settings.rankingRows(default: 5)) : settings.rankingRows(default: 5))
             default:
                 EmptyView()
             }
@@ -820,6 +835,7 @@ struct PowerRows: View {
                 InfoRow(label: power.adapter == nil ? tr("电池放电") : tr("电池充电"), text: Format.watts(abs(battery)))
             }
             if let gpu = power.gpu { InfoRow(label: "GPU", text: Format.watts(gpu)) }
+            RailRows(power: power)
             Text(tr("由 SMC 与系统能耗统计读取；新款芯片不提供可靠的 CPU 单独功耗"))
                 .dsFont(.xs)
                 .foregroundStyle(DS.Palette.textTertiary)

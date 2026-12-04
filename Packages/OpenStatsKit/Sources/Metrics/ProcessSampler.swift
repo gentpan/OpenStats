@@ -144,13 +144,7 @@ public struct ProcessSampler {
     }
 
     /// 只有 Apple 芯片上内核会按核心类型估算进程能耗
-    public static let supportsEnergy: Bool = {
-        #if arch(arm64)
-        true
-        #else
-        false
-        #endif
-    }()
+    public static var supportsEnergy: Bool { Silicon.isAppleSilicon }
 
     /// 两次累计能耗（纳焦）之差换算成平均功率（瓦）；计数变小（不该发生）或缺失时为 nil
     static func watts(before: UInt64?, after: UInt64?, seconds: Double) -> Double? {

@@ -3,7 +3,7 @@
 
 extension Translations {
     static var tables: [String] {
-        [english]
+        [english, silicon]
     }
 
     static let english = #"""
