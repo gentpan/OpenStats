@@ -26,6 +26,8 @@ public struct MetricsDemand: Sendable, Equatable {
     public var cpuFrequency = false
     /// 磁盘读写速率与 SMART 健康信息
     public var diskDetail = false
+    /// 只要磁盘读写速率（自定义提醒用），不读 SMART
+    public var diskActivity = false
 
     public init() {}
 }
@@ -166,8 +168,10 @@ public actor MetricsHub {
         if !demand.temperatures.isEmpty || demand.fans {
             snapshot.sensors = sensors.sample(groups: demand.temperatures, includeFans: demand.fans, fanDetail: demand.fanDetail)
         }
-        if demand.diskDetail {
+        if demand.diskDetail || demand.diskActivity {
             snapshot.diskActivity = diskActivity.sample(now: now)
+        }
+        if demand.diskDetail {
             if now.timeIntervalSince(lastDiskHealth) > 60 {
                 snapshot.diskHealth = DiskHealthReader.read()
                 lastDiskHealth = now

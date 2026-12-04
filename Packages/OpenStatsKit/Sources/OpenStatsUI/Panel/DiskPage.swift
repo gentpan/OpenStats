@@ -349,6 +349,7 @@ private struct ActivityCard: View {
             InfoRow(label: tr("60 秒峰值")) {
                 Text(verbatim: tr("读 \(Format.menuBarRate(reads.max() ?? 0)) · 写 \(Format.menuBarRate(writes.max() ?? 0))"))
             }
+            DiskDeviceRates(disks: store.diskActivity?.disks ?? [])
         }
     }
 
@@ -513,6 +514,7 @@ struct DiskPopover: View {
                     InfoRow(label: tr("60 秒峰值")) {
                         Text(verbatim: tr("读 \(Format.menuBarRate(reads.max() ?? 0)) · 写 \(Format.menuBarRate(writes.max() ?? 0))"))
                     }
+                    DiskDeviceRates(disks: store.diskActivity?.disks ?? [])
                 }
             case .diskHealth:
                 let health = store.diskHealth

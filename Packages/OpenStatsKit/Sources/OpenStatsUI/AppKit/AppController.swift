@@ -231,6 +231,7 @@ public final class AppController: NSObject, NSApplicationDelegate {
             _ = model.settings.probeEnabled
             _ = model.settings.probeInBackground
             _ = model.settings.enabledAlerts
+            _ = model.settings.customAlertRules
             _ = model.settings.language
         } onChange: { [weak self] in
             Task { @MainActor in

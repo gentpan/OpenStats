@@ -134,6 +134,7 @@ public final class AppModel {
             || fans.mode != .automatic || thermalPopover || dashboard
         // 只有菜单栏要风扇时只读转速；页面上要显示模式、目标转速、起步状态，或正在手动调速时读全部
         demand.fanDetail = overview || (window && tab == .thermal) || fans.mode != .automatic || thermalPopover
+        demand.include(settings.customAlertRules)
         return demand
     }
 

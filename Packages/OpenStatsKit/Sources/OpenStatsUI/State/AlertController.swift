@@ -123,6 +123,8 @@ public final class AlertController: NSObject {
     @ObservationIgnored private var periodicTask: Task<Void, Never>?
     /// 每个蓝牙设备上次提醒的时间
     @ObservationIgnored private var bluetoothNotified: [String: Date] = [:]
+    /// 自定义规则的运行状态；规则改过后从头计
+    @ObservationIgnored private var ruleStates: [UUID: (rule: CustomAlertRule, state: CustomAlertState)] = [:]
 
     /// 单元测试与截图进程没有应用包标识，不能使用通知中心
     private var center: UNUserNotificationCenter? {
@@ -144,7 +146,8 @@ public final class AlertController: NSObject {
     /// 开关变化后启动或停止网络监听与定期检查；首次打开任一提醒时请求通知权限
     func applySettings() {
         let enabled = settings.enabledAlerts
-        if !enabled.isEmpty, authorization == .unknown { requestAuthorization() }
+        let hasRules = settings.customAlertRules.contains(where: \.isEnabled)
+        if !enabled.isEmpty || hasRules, authorization == .unknown { requestAuthorization() }
 
         if enabled.contains(.networkDown) {
             if pathMonitor == nil { startNetworkMonitor() }
@@ -175,6 +178,7 @@ public final class AlertController: NSObject {
 
     /// 每次采样后调用
     func evaluate(_ store: MetricsStore, now: Date = Date()) {
+        evaluateRules(store, now: now)
         let enabled = settings.enabledAlerts
         guard !enabled.isEmpty else { return }
         if enabled.contains(.cpuTemperature),
@@ -193,6 +197,34 @@ public final class AlertController: NSObject {
             fireIfNeeded(.memoryPressure, isActive: memory.pressure == .critical, now: now,
                          body: tr("可用内存只剩 \(Format.bytes(memory.available))，系统正在压缩和交换内存。关闭不用的应用可以缓解。"))
         }
+    }
+
+    private func evaluateRules(_ store: MetricsStore, now: Date) {
+        let rules = settings.customAlertRules.filter(\.isEnabled)
+        guard !rules.isEmpty || !ruleStates.isEmpty else { return }
+        let readings = AlertReadings(store: store)
+        let fahrenheit = settings.useFahrenheit
+        var states: [UUID: (rule: CustomAlertRule, state: CustomAlertState)] = [:]
+        for rule in rules {
+            var state = ruleStates[rule.id].flatMap { $0.rule == rule ? $0.state : nil } ?? CustomAlertState()
+            let value = readings[rule.metric]
+            let event = rule.step(value: value, state: &state, now: now)
+            states[rule.id] = (rule, state)
+            guard let event, let value else { continue }
+            let current = rule.metric.format(value, fahrenheit: fahrenheit)
+            switch event {
+            case .triggered:
+                let body = rule.duration > 0
+                    ? tr("当前值 \(current)，已持续 \(CustomAlertRule.durationText(rule.duration))")
+                    : tr("当前值 \(current)")
+                post(identifier: "openstats.rule.\(rule.id.uuidString)", title: rule.summary(fahrenheit: fahrenheit),
+                     body: body, tab: rule.metric.tab)
+            case .recovered:
+                post(identifier: "openstats.rule.\(rule.id.uuidString)", title: tr("\(rule.metric.title)已恢复"),
+                     body: tr("当前值 \(current)"), tab: rule.metric.tab)
+            }
+        }
+        ruleStates = states
     }
 
     private func checkPeriodic(now: Date = Date()) async {
@@ -307,15 +339,19 @@ public final class AlertController: NSObject {
     }
 
     private func send(_ kind: AlertKind, title: String? = nil, body: String) {
+        // 同一种状况用固定标识，新的提醒替换旧的，不在通知中心堆积
+        post(identifier: "openstats.\(kind.rawValue)", title: title ?? kind.title, body: body, tab: kind.tab)
+    }
+
+    private func post(identifier: String, title: String, body: String, tab: PanelTab) {
         guard let center else { return }
-        Log.app.notice("发送通知：\(kind.rawValue, privacy: .public)")
+        Log.app.notice("发送通知：\(identifier, privacy: .public)")
         let content = UNMutableNotificationContent()
-        content.title = title ?? kind.title
+        content.title = title
         content.body = body
         content.sound = .default
-        content.userInfo = ["tab": kind.tab.rawValue]
-        // 同一种状况用固定标识，新的提醒替换旧的，不在通知中心堆积
-        center.add(UNNotificationRequest(identifier: "openstats.\(kind.rawValue)", content: content, trigger: nil))
+        content.userInfo = ["tab": tab.rawValue]
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
     }
 
     private enum Keys {
