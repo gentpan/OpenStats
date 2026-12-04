@@ -282,12 +282,12 @@ public enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
 
 /// 主窗口侧边栏的页面
 public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
-    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, processes, keepAwake, cleaner, uninstaller, startupItems
+    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, remote, processes, keepAwake, cleaner, uninstaller, startupItems
     case settingsGeneral, settingsMenuBar, settingsDashboard, settingsNotifications, settingsAccount, settingsAbout
 
     public var id: String { rawValue }
 
-    static let monitors: [PanelTab] = [.overview, .system, .history, .cpu, .gpu, .memory, .disk, .network, .thermal, .battery]
+    static let monitors: [PanelTab] = [.overview, .system, .history, .cpu, .gpu, .memory, .disk, .network, .thermal, .battery, .remote]
     static let tools: [PanelTab] = [.processes, .startupItems, .keepAwake, .cleaner, .uninstaller]
     static let settings: [PanelTab] = [.settingsGeneral, .settingsMenuBar, .settingsDashboard, .settingsNotifications, .settingsAccount, .settingsAbout]
 
@@ -308,6 +308,7 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .network: tr("网络")
         case .thermal: tr("温度与风扇")
         case .battery: tr("电池")
+        case .remote: tr("远程设备")
         case .processes: tr("进程")
         case .keepAwake: tr("防休眠")
         case .cleaner: tr("清理")
@@ -334,6 +335,7 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .network: "network"
         case .thermal: "fan"
         case .battery: "battery.75"
+        case .remote: "desktopcomputer"
         case .processes: "list.bullet.rectangle"
         case .keepAwake: "cup.and.saucer"
         case .cleaner: "sparkles"
@@ -548,6 +550,18 @@ public final class AppSettings {
     public var dashboardPort: Int {
         didSet { defaults.set(dashboardPort, forKey: Keys.dashboardPort) }
     }
+    /// 历史记录保留天数：7 / 30 / 90，超过 8 天的部分按小时合并
+    public var historyRetentionDays: Int {
+        didSet { defaults.set(historyRetentionDays, forKey: Keys.historyRetentionDays) }
+    }
+    /// 指标接口（/api/v1/snapshot、/metrics）的访问令牌；空表示还没生成，非本机访问一律拒绝。只存在这台 Mac
+    public var dashboardToken: String {
+        didSet { defaults.set(dashboardToken, forKey: Keys.dashboardToken) }
+    }
+    /// 远程监控的设备列表（地址、端口、令牌），只存在这台 Mac
+    public var remoteDevices: [RemoteDevice] {
+        didSet { defaults.set(try? JSONEncoder().encode(remoteDevices), forKey: Keys.remoteDevices) }
+    }
 
     public static let refreshOptions = [1, 2, 3, 5]
     public static let batteryFloorOptions = [10, 20, 30, 40]
@@ -621,6 +635,10 @@ public final class AppSettings {
         dashboardEnabled = defaults.object(forKey: Keys.dashboardEnabled) as? Bool ?? false
         dashboardPort = Self.dashboardPortOptions.contains(defaults.integer(forKey: Keys.dashboardPort))
             ? defaults.integer(forKey: Keys.dashboardPort) : 8790
+        historyRetentionDays = HistoryDatabase.retentionOptions.contains(defaults.integer(forKey: Keys.historyRetentionDays))
+            ? defaults.integer(forKey: Keys.historyRetentionDays) : 7
+        dashboardToken = defaults.string(forKey: Keys.dashboardToken) ?? ""
+        remoteDevices = defaults.data(forKey: Keys.remoteDevices).flatMap { try? JSONDecoder().decode([RemoteDevice].self, from: $0) } ?? []
     }
 
     /// 合并显示用自定义顺序；每项独立的位置由 macOS 的 ⌘ 拖动与 autosaveName 记住。
@@ -736,5 +754,8 @@ public final class AppSettings {
         static let cpuChartSeconds = "cpuChartSeconds"
         static let dashboardEnabled = "dashboardEnabled"
         static let dashboardPort = "dashboardPort"
+        static let historyRetentionDays = "historyRetentionDays"
+        static let dashboardToken = "dashboardToken"
+        static let remoteDevices = "remoteDevices"
     }
 }

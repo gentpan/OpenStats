@@ -101,6 +101,7 @@ private struct DashboardPopover: View {
         VStack(spacing: DS.Space.s2) {
             UsageRingsCard()
             MetersCard()
+            RemoteSummaryCard()
             TopProcessesCard()
             ToolsCard()
         }

@@ -31,6 +31,7 @@ public final class AppModel {
     public let sync: SyncController
     let diskTools: DiskToolsController
     public let dashboard: DashboardController
+    public let remote: RemoteMonitor
     @ObservationIgnored public let hub: MetricsHub
 
     public var isMainWindowVisible = false
@@ -86,6 +87,7 @@ public final class AppModel {
         diskTools = DiskToolsController(helper: helper)
         speedTest = SpeedTestController(settings: settings)
         dashboard = DashboardController(settings: settings, store: store)
+        remote = RemoteMonitor(settings: settings)
     }
 
     /// 根据当前可见内容决定采集范围：主窗口看标签页，详情弹窗看是哪一项
@@ -126,7 +128,8 @@ public final class AppModel {
         if settings.enabledAlerts.contains(.cpuTemperature) { groups.insert(.cpu) }
         demand.temperatures = groups
         // 整机、电源与电池功率读 SMC；GPU 功耗与频率读 IOReport，各自只在显示它的界面打开时读
-        demand.power = (window && tab == .thermal) || thermalPopover || showing(.battery, .battery) || showing(.gpu, .gpu)
+        // 监控大屏服务的 /api/v1/snapshot 与 /metrics 要给出整机功耗
+        demand.power = (window && tab == .thermal) || thermalPopover || showing(.battery, .battery) || showing(.gpu, .gpu) || dashboard
         demand.gpuPower = (window && tab == .thermal) || thermalPopover || showing(.gpu, .gpu)
         demand.gpuFrequency = showing(.gpu, .gpu)
         demand.cpuFrequency = showing(.cpu, .cpu)

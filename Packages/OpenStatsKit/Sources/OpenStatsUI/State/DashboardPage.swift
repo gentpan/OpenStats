@@ -1,7 +1,7 @@
 import Foundation
 
 /// 监控大屏页面：一个自包含的 HTML 文件（无外部依赖），由 DashboardServer 直接下发。
-/// 每 2 秒拉一次 /metrics；断网时保留最后读数并持续重试。
+/// 每 2 秒拉一次 /api/v1/dashboard；断网时保留最后读数并持续重试。
 ///
 /// 内容、配色和卡片样式跟主窗口的仪表盘（OverviewPage）一致：健康分与机型标签、CPU / GPU / 内存、
 /// 磁盘 / 网络 / 风扇、各核心占用、电池、高占用进程；颜色取自 DS.Palette 的浅色与深色两套。
@@ -290,7 +290,7 @@ function frame(now){
 }
 function poll(){
  var controller=typeof AbortController==='function'?new AbortController():null,timeout=setTimeout(function(){if(controller)controller.abort();},5500);
- fetch('/metrics',{cache:'no-store',signal:controller?controller.signal:undefined}).then(function(res){if(!res.ok)throw new Error(res.status);return res.json();})
+ fetch('/api/v1/dashboard',{cache:'no-store',signal:controller?controller.signal:undefined}).then(function(res){if(!res.ok)throw new Error(res.status);return res.json();})
   .then(function(payload){render(payload);lastOkAt=Date.now();fetchFailed=false;}).catch(function(){fetchFailed=true;})
   .then(function(){clearTimeout(timeout);updateStatus();setTimeout(poll,2000);});
 }

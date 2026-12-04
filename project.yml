@@ -50,6 +50,9 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: © 2026 OpenStats
+        # 远程监控：连接局域网里其他 Mac 上的 OpenStats，并用 Bonjour 发布 / 发现监控大屏服务
+        NSLocalNetworkUsageDescription: OpenStats 连接局域网里其他 Mac 上的 OpenStats，读取它们的监控数据。
+        NSBonjourServices: [_openstats._tcp]
         # 账号登录完成后浏览器跳回 openstats://auth/callback
         CFBundleURLTypes:
           - CFBundleURLName: com.openstats.app.auth
