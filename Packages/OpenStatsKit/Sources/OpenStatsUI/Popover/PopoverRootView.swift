@@ -195,7 +195,10 @@ struct CollapsedSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(tr("展开\(title)"))
+            // 展开后整个折叠行会被移除。不要在这里注册原生 Tooltip：
+            // macOS 15 上 Tooltip 的延迟读取可能仍访问已经失效的视图图状态。
+            .accessibilityLabel(tr("展开\(title)"))
+            .accessibilityValue(summary)
         }
     }
 }
