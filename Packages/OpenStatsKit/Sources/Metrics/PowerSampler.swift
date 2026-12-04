@@ -16,6 +16,14 @@ public struct PowerReading: Sendable, Equatable {
     public var clusterFrequency: [Int: Double] = [:]
     /// GPU 工作时的平均频率（MHz）；两次采样之间 GPU 一直关着时为 0
     public var gpuFrequency: Double?
+    /// 各类核心的最高频率（MHz），键与 clusterFrequency 相同
+    public var clusterMaxFrequency: [Int: Double] = [:]
+    /// 神经网络引擎、内存颗粒、媒体模块的功耗（IOReport Energy Model）；读不到时为 nil
+    public var ane: Double?
+    public var dram: Double?
+    public var media: Double?
+    /// 上面三项是多长时间里的平均值（秒）。新款芯片的计数器隔几分钟才刷新一次，窗口会比采样间隔长得多
+    public var railWindow: TimeInterval?
 
     public init(system: Double? = nil, adapter: Double? = nil, battery: Double? = nil, gpu: Double? = nil,
                 clusterFrequency: [Int: Double] = [:]) {
@@ -39,6 +47,9 @@ public final class PowerSampler: @unchecked Sendable {
     private var lastGPUStates: (date: Date, sample: CFDictionary)?
     private lazy var frequencyTables: [[Double]] = Self.readFrequencyTables()
     private lazy var gpuFrequencyTable: [Double]? = Self.readGPUFrequencyTable()
+    private var rails: Subscription?
+    private var railsUnavailable = false
+    private var railTracker = EnergyBatchTracker()
 
     public init() {}
 
@@ -49,9 +60,16 @@ public final class PowerSampler: @unchecked Sendable {
         reading.system = positive(smc?.double(SMCKey("PSTR")))
         reading.adapter = positive(smc?.double(SMCKey("PDTR")))
         reading.battery = smc?.double(SMCKey("PPBR")).flatMap { $0.isFinite && abs($0) >= 0.01 ? $0 : nil }
-        if includeGPU { reading.gpu = sampleGPU(now: now) }
+        if includeGPU {
+            reading.gpu = sampleGPU(now: now)
+            sampleRails(into: &reading, now: now)
+        }
         if includeGPUFrequency { reading.gpuFrequency = sampleGPUFrequency(now: now) }
-        if includeFrequency { reading.clusterFrequency = sampleFrequencies(now: now) }
+        if includeFrequency {
+            let clusters = sampleFrequencies(now: now)
+            reading.clusterFrequency = clusters.average
+            reading.clusterMaxFrequency = clusters.maximum
+        }
         return reading
     }
 
@@ -83,6 +101,29 @@ public final class PowerSampler: @unchecked Sendable {
             return joules / seconds
         }
         return nil
+    }
+
+    // MARK: ANE、内存、媒体
+
+    /// 与 GPU 功耗同时读；只订阅归入这三类的通道
+    private func sampleRails(into reading: inout PowerReading, now: Date) {
+        if rails == nil, !railsUnavailable {
+            rails = Subscription(group: "Energy Model", subgroup: nil) { PowerRail.classify($0) != nil }
+            railsUnavailable = rails == nil
+        }
+        guard let rails, let current = rails.sample() else { return }
+        var joules: [String: Double] = [:]
+        for channel in Subscription.channels(in: current) {
+            let name = Subscription.name(channel)
+            guard PowerRail.classify(name) != nil else { continue }
+            joules[name] = Double(IOReportSimpleGetIntegerValue(channel, 0)) * Self.joulesPerUnit(Subscription.unit(channel))
+        }
+        railTracker.update(joules, at: now)
+        let watts = PowerRail.sum(railTracker.watts)
+        reading.ane = watts[.ane]
+        reading.dram = watts[.dram]
+        reading.media = watts[.media]
+        reading.railWindow = watts.isEmpty ? nil : railTracker.window
     }
 
     /// GPU 性能状态（GPUPH 通道：OFF、P1…Pn）按驻留时间加权的平均频率，只算工作中的状态
@@ -159,12 +200,12 @@ public final class PowerSampler: @unchecked Sendable {
 
     // MARK: CPU 频率
 
-    private func sampleFrequencies(now: Date) -> [Int: Double] {
+    private func sampleFrequencies(now: Date) -> (average: [Int: Double], maximum: [Int: Double]) {
         if cpuStates == nil { cpuStates = Subscription(group: "CPU Stats", subgroup: "CPU Complex Performance States") }
-        guard let cpuStates, let current = cpuStates.sample() else { return [:] }
+        guard let cpuStates, let current = cpuStates.sample() else { return ([:], [:]) }
         defer { lastStates = (now, current) }
         guard let last = lastStates, now.timeIntervalSince(last.date) <= 15,
-              let delta = IOReportCreateSamplesDelta(last.sample, current, nil)?.takeRetainedValue() else { return [:] }
+              let delta = IOReportCreateSamplesDelta(last.sample, current, nil)?.takeRetainedValue() else { return ([:], [:]) }
 
         var complexes: [ComplexResidency] = []
         for channel in Subscription.channels(in: delta) {
@@ -178,7 +219,8 @@ public final class PowerSampler: @unchecked Sendable {
             complexes.append(ComplexResidency(letter: letter, states: states))
         }
         let levels = Sysctl.int("hw.nperflevels") ?? 1
-        return Self.clusterFrequencies(complexes, tables: frequencyTables, perfLevels: levels)
+        let summary = Self.clusterSummary(complexes, tables: frequencyTables, perfLevels: levels)
+        return (summary.mapValues(\.average), summary.mapValues(\.maximum))
     }
 
     struct ComplexResidency {
@@ -196,6 +238,12 @@ public final class PowerSampler: @unchecked Sendable {
     /// 按工作状态（V{n}P{m}）的驻留时间加权平均频率。同一字母的核心组合并；
     /// 各组按频率表的最高频率从高到低对应 perflevel 0、1、2
     static func clusterFrequencies(_ complexes: [ComplexResidency], tables: [[Double]], perfLevels: Int) -> [Int: Double] {
+        clusterSummary(complexes, tables: tables, perfLevels: perfLevels).compactMapValues { $0.average > 0 ? $0.average : nil }
+    }
+
+    /// 每个 perflevel 的平均频率与频率表里的最高频率；这段时间一直空闲的核心组平均频率为 0
+    static func clusterSummary(_ complexes: [ComplexResidency], tables: [[Double]], perfLevels: Int)
+        -> [Int: (average: Double, maximum: Double)] {
         var weighted: [Character: (sum: Double, time: Double, top: Double)] = [:]
         for complex in complexes {
             let active = complex.states.filter { $0.name.hasPrefix("V") && $0.name.contains("P") }
@@ -209,9 +257,9 @@ public final class PowerSampler: @unchecked Sendable {
         }
         let ordered = weighted.sorted { $0.value.top > $1.value.top }
         guard ordered.count == perfLevels else { return [:] }
-        var result: [Int: Double] = [:]
-        for (level, item) in ordered.enumerated() where item.value.time > 0 {
-            result[level] = item.value.sum / item.value.time
+        var result: [Int: (average: Double, maximum: Double)] = [:]
+        for (level, item) in ordered.enumerated() {
+            result[level] = (item.value.time > 0 ? item.value.sum / item.value.time : 0, item.value.top)
         }
         return result
     }
@@ -270,12 +318,21 @@ private final class Subscription {
     private let subscription: IOReportSubscriptionRef
 
     /// `only` 不为空时只订阅这个名字的通道；组里没有这个通道时返回 nil
-    init?(group: String, subgroup: String?, only name: String? = nil) {
+    convenience init?(group: String, subgroup: String?, only name: String? = nil) {
+        if let name {
+            self.init(group: group, subgroup: subgroup) { $0 == name }
+        } else {
+            self.init(group: group, subgroup: subgroup, matching: nil)
+        }
+    }
+
+    /// `matching` 不为空时只订阅名字符合条件的通道；一个都没有时返回 nil
+    init?(group: String, subgroup: String?, matching: ((String) -> Bool)?) {
         guard var channels = IOReportCopyChannelsInGroup(group as CFString, subgroup as CFString?, 0, 0, 0)?.takeRetainedValue() else {
             return nil
         }
-        if let name {
-            guard let filtered = Self.filter(channels, named: name) else { return nil }
+        if let matching {
+            guard let filtered = Self.filter(channels, matching: matching) else { return nil }
             channels = filtered
         }
         var subscribed: Unmanaged<CFMutableDictionary>?
@@ -289,9 +346,9 @@ private final class Subscription {
         IOReportCreateSamples(subscription, channels, nil)?.takeRetainedValue()
     }
 
-    /// 通道列表的副本，`IOReportChannels` 里只留下指定名字的通道
-    private static func filter(_ channels: CFMutableDictionary, named name: String) -> CFMutableDictionary? {
-        let matching = Self.channels(in: channels).filter { Self.name($0) == name }
+    /// 通道列表的副本，`IOReportChannels` 里只留下名字符合条件的通道
+    private static func filter(_ channels: CFMutableDictionary, matching predicate: (String) -> Bool) -> CFMutableDictionary? {
+        let matching = Self.channels(in: channels).filter { predicate(Self.name($0)) }
         guard !matching.isEmpty, let copy = CFDictionaryCreateMutableCopy(nil, 0, channels) else { return nil }
         let array = matching as CFArray
         let key = "IOReportChannels" as CFString

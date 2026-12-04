@@ -18,6 +18,8 @@ public struct ProcessSampler {
         var idleWakeups: UInt64
         var diskRead: UInt64
         var diskWrite: UInt64
+        /// 系统估算的累计能耗（纳焦），只有 rusage_info_v6 起才有
+        var energy: UInt64?
     }
 
     private var previous: [Identity: Counters] = [:]
@@ -57,25 +59,19 @@ public struct ProcessSampler {
         results.reserveCapacity(count)
 
         for pid in pids.prefix(count) where pid > 0 {
-            var info = rusage_info_v4()
-            let status = withUnsafeMutablePointer(to: &info) {
-                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                    proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
-                }
-            }
-            guard status == 0 else { continue }
+            guard let info = Self.rusage(pid) else { continue }
             owned.insert(pid)
 
-            let identity = Identity(pid: pid, startTime: info.ri_proc_start_abstime)
-            let current = Counters(cpuTime: info.ri_user_time + info.ri_system_time, idleWakeups: info.ri_interrupt_wkups,
-                                   diskRead: info.ri_diskio_bytesread, diskWrite: info.ri_diskio_byteswritten)
+            let identity = Identity(pid: pid, startTime: info.startTime)
+            let current = Counters(cpuTime: info.cpuTime, idleWakeups: info.idleWakeups,
+                                   diskRead: info.diskRead, diskWrite: info.diskWrite, energy: info.energy)
             counters[identity] = current
 
             let meta = metaCache[identity] ?? Self.meta(for: pid)
             liveMeta[identity] = meta
 
             var usage = ProcessUsage(pid: pid, name: meta.name, executablePath: meta.path,
-                                     appBundlePath: meta.bundle, cpu: 0, memory: info.ri_phys_footprint)
+                                     appBundlePath: meta.bundle, cpu: 0, memory: info.footprint)
             usage.cpuTime = Double(current.cpuTime) * Self.timebase / 1_000_000_000
             if elapsed > 0, let before = previous[identity] {
                 if current.cpuTime >= before.cpuTime { usage.cpu = Double(current.cpuTime - before.cpuTime) / Double(elapsed) }
@@ -83,6 +79,7 @@ public struct ProcessSampler {
                     usage.idleWakeups = Double(current.idleWakeups &- before.idleWakeups) / seconds
                     usage.diskRead = Double(current.diskRead >= before.diskRead ? current.diskRead - before.diskRead : 0) / seconds
                     usage.diskWrite = Double(current.diskWrite >= before.diskWrite ? current.diskWrite - before.diskWrite : 0) / seconds
+                    usage.energy = Self.watts(before: before.energy, after: current.energy, seconds: seconds)
                 }
             }
             var task = proc_taskinfo()
@@ -112,6 +109,47 @@ public struct ProcessSampler {
 
         results.sort { $0.cpu == $1.cpu ? $0.memory > $1.memory : $0.cpu > $1.cpu }
         return results
+    }
+
+    struct Rusage {
+        var startTime: UInt64
+        var cpuTime: UInt64
+        var idleWakeups: UInt64
+        var diskRead: UInt64
+        var diskWrite: UInt64
+        var footprint: UInt64
+        var energy: UInt64?
+    }
+
+    /// 先读 v6（带 ri_energy_nj），系统不支持时退回 v4。Intel 机型上能耗计数恒为 0，视为没有
+    private static func rusage(_ pid: pid_t) -> Rusage? {
+        var v6 = rusage_info_v6()
+        let status6 = withUnsafeMutablePointer(to: &v6) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) }
+        }
+        if status6 == 0 {
+            return Rusage(startTime: v6.ri_proc_start_abstime, cpuTime: v6.ri_user_time + v6.ri_system_time,
+                          idleWakeups: v6.ri_interrupt_wkups, diskRead: v6.ri_diskio_bytesread,
+                          diskWrite: v6.ri_diskio_byteswritten, footprint: v6.ri_phys_footprint,
+                          energy: supportsEnergy ? v6.ri_energy_nj : nil)
+        }
+        var v4 = rusage_info_v4()
+        let status4 = withUnsafeMutablePointer(to: &v4) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+        }
+        guard status4 == 0 else { return nil }
+        return Rusage(startTime: v4.ri_proc_start_abstime, cpuTime: v4.ri_user_time + v4.ri_system_time,
+                      idleWakeups: v4.ri_interrupt_wkups, diskRead: v4.ri_diskio_bytesread,
+                      diskWrite: v4.ri_diskio_byteswritten, footprint: v4.ri_phys_footprint, energy: nil)
+    }
+
+    /// 只有 Apple 芯片上内核会按核心类型估算进程能耗
+    public static var supportsEnergy: Bool { Silicon.isAppleSilicon }
+
+    /// 两次累计能耗（纳焦）之差换算成平均功率（瓦）；计数变小（不该发生）或缺失时为 nil
+    static func watts(before: UInt64?, after: UInt64?, seconds: Double) -> Double? {
+        guard let before, let after, seconds > 0, after >= before else { return nil }
+        return Double(after - before) / 1_000_000_000 / seconds
     }
 
     // MARK: 系统进程

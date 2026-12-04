@@ -33,6 +33,7 @@ public final class AppModel {
     public let dashboard: DashboardController
     /// 菜单栏 Wi-Fi 项与网速“接口图标”样式用的链路状态
     public let networkLink = NetworkLinkMonitor()
+    public let stressTest = StressTestController()
     @ObservationIgnored public let hub: MetricsHub
 
     public var isMainWindowVisible = false
@@ -140,6 +141,16 @@ public final class AppModel {
         demand.gpuPower = (window && tab == .thermal) || thermalPopover || showing(.gpu, .gpu)
         demand.gpuFrequency = showing(.gpu, .gpu)
         demand.cpuFrequency = showing(.cpu, .cpu)
+        // 每进程 GPU 占用：GPU 详情与进程页
+        demand.gpuProcesses = Silicon.isAppleSilicon && (showing(.gpu, .gpu) || (window && tab == .processes))
+        // 压力测试期间要实时的 CPU 温度、性能核频率与整机功耗
+        if stressTest.isRunning {
+            demand.power = true
+            demand.cpuFrequency = true
+            groups.insert(.cpu)
+            demand.temperatures = groups
+            demand.interval = min(demand.interval, .seconds(1))
+        }
         demand.fans = overview || (window && tab == .thermal) || menu.contains(.fan)
             || fans.mode != .automatic || thermalPopover || dashboard
         // 只有菜单栏要风扇时只读转速；页面上要显示模式、目标转速、起步状态，或正在手动调速时读全部
@@ -221,5 +232,6 @@ public final class AppModel {
         keepAwake.evaluateBattery(store.battery)
         alerts.evaluate(store)
         history.record(snapshot)
+        stressTest.record(store)
     }
 }

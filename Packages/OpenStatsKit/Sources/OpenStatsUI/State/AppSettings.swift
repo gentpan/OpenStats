@@ -80,7 +80,7 @@ public enum MenuBarItem: String, CaseIterable, Identifiable, Sendable {
         case .cpu: [.cpuCores, .cpuHeatmap, .cpuClusters, .cpuLoadAverage, .cpuApps]
         case .memory: [.memoryWaterline, .memoryCompression, .memoryApps]
         case .network: [.networkHistory, .networkProbe, .networkInterface, .networkAddresses, .networkPurity, .networkDNS, .networkProcesses]
-        case .gpu: [.gpuHistory, .gpuDetails]
+        case .gpu: Silicon.isAppleSilicon ? [.gpuHistory, .gpuDetails, .gpuPower, .gpuApps] : [.gpuHistory, .gpuDetails]
         case .disk: [.diskActivity, .diskHealth, .diskProcesses]
         case .temperature: [.thermalSensors, .thermalFans, .thermalPower]
         case .fan: [.thermalFans, .thermalSensors, .thermalPower]
@@ -120,7 +120,7 @@ public enum PopoverSection: String, CaseIterable, Identifiable, Sendable {
     case cpuHeatmap, cpuCores, cpuClusters, cpuLoadAverage, cpuApps
     case memoryWaterline, memoryCompression, memoryApps
     case networkHistory, networkProbe, networkInterface, networkAddresses, networkPurity, networkDNS, networkProcesses
-    case gpuHistory, gpuDetails
+    case gpuHistory, gpuDetails, gpuPower, gpuApps
     case diskActivity, diskHealth, diskProcesses
     case thermalSensors, thermalFans, thermalPower
     case batteryHistory, batteryHealth, batteryBluetooth
@@ -156,6 +156,8 @@ public enum PopoverSection: String, CaseIterable, Identifiable, Sendable {
         case .networkDNS: "DNS"
         case .gpuHistory: tr("使用历史")
         case .gpuDetails: tr("显卡信息")
+        case .gpuPower: tr("芯片功耗")
+        case .gpuApps: tr("GPU 占用最多的应用")
         case .diskActivity: tr("读写速度")
         case .diskHealth: tr("SSD 健康")
         case .diskProcesses: tr("读写最多的应用")

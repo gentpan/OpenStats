@@ -181,6 +181,10 @@ public struct ProcessUsage: Sendable, Equatable, Identifiable {
     public var idleWakeups: Double?     // 每秒
     public var diskRead: Double?        // 字节 / 秒
     public var diskWrite: Double?
+    /// 系统按 CPU 用量估算的功耗（瓦），只有 Apple 芯片上自己的进程能读到
+    public var energy: Double?
+    /// GPU 占用 0...1（只有 Apple 芯片）
+    public var gpu: Double?
     /// 是否属于当前用户：可以读取详细数据，也可以结束
     public var isOwned: Bool = true
 
@@ -267,6 +271,10 @@ public struct MetricsSnapshot: Sendable {
     public var power: PowerReading?
     public var diskActivity: DiskActivity?
     public var diskHealth: DiskHealth?
+    /// 各进程的 GPU 占用（Apple 芯片），按占用从高到低
+    public var gpuProcesses: [GPUProcessUsage]?
+    /// CPU 是否在降频；需要 CPU 频率读数（Apple 芯片），读不到时为 nil
+    public var throttle: ThrottleStatus?
 
     public init() {}
 }

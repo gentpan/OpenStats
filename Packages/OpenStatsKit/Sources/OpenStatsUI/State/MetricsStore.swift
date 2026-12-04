@@ -62,6 +62,10 @@ public final class MetricsStore {
     public private(set) var diskReadHistory = History<Double>(capacity: historyCapacity)
     public private(set) var diskWriteHistory = History<Double>(capacity: historyCapacity)
     public private(set) var diskHealth: DiskHealth?
+    /// 各进程的 GPU 占用（Apple 芯片）
+    public private(set) var gpuProcesses: [GPUProcessUsage] = []
+    /// CPU 降频判断；没有频率读数时为 nil
+    public private(set) var throttle: ThrottleStatus?
     public private(set) var lastUpdate: Date?
 
     public init() {}
@@ -74,6 +78,8 @@ public final class MetricsStore {
             diskWriteHistory.append(activity.writeRate)
         }
         if let health = snapshot.diskHealth { diskHealth = health }
+        if let usage = snapshot.gpuProcesses { gpuProcesses = usage }
+        if let throttle = snapshot.throttle { self.throttle = throttle }
         if let power = snapshot.power {
             self.power = power
             if let system = power.system { powerHistory.append(system) }

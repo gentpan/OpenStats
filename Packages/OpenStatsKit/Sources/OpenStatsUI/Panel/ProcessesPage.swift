@@ -224,6 +224,9 @@ struct ProcessRowModel: Identifiable {
     let threads: Int?
     let wakeups: Double?
     let disk: (read: Double, write: Double)?
+    /// GPU 占用 0...1 与估算功耗（瓦），只有 Apple 芯片
+    let gpu: Double?
+    let energy: Double?
     let user: String
     let pid: Int32?
     let count: Int
@@ -248,6 +251,8 @@ struct ProcessRowModel: Identifiable {
         threads = process.threads
         wakeups = process.idleWakeups
         disk = process.diskRead.map { ($0, process.diskWrite ?? 0) }
+        gpu = process.gpu
+        energy = process.energy
         user = process.userName
         pid = process.pid
         count = 1
@@ -271,6 +276,10 @@ struct ProcessRowModel: Identifiable {
         wakeups = wakeupCounts.isEmpty ? nil : wakeupCounts.reduce(0, +)
         let reads = group.compactMap(\.diskRead)
         disk = reads.isEmpty ? nil : (reads.reduce(0, +), group.compactMap(\.diskWrite).reduce(0, +))
+        let gpus = group.compactMap(\.gpu)
+        gpu = gpus.isEmpty ? nil : min(1, gpus.reduce(0, +))
+        let energies = group.compactMap(\.energy)
+        energy = energies.isEmpty ? nil : energies.reduce(0, +)
         user = representative.userName
         pid = group.count == 1 ? representative.pid : nil
         count = group.count
@@ -314,11 +323,15 @@ private struct TableWidthKey: PreferenceKey {
 }
 
 enum ProcessColumn: CaseIterable {
-    case name, cpu, cpuTime, memory, threads, wakeups, disk, user
+    case name, cpu, gpu, energy, cpuTime, memory, threads, wakeups, disk, user
 
-    /// 窗口变窄时先隐藏 CPU 时间与唤醒，再窄只保留 CPU、内存与用户，保证名称列至少有 200pt
+    /// 窗口变窄时先隐藏 CPU 时间、唤醒与估算功耗，再窄只保留 CPU、内存与用户，保证名称列至少有 200pt。
+    /// GPU 与估算功耗只有 Apple 芯片读得到，Intel 机型上不显示
     static func visible(forWidth width: CGFloat) -> [ProcessColumn] {
-        let tiers: [[ProcessColumn]] = [allCases, [.name, .cpu, .memory, .threads, .disk, .user], [.name, .cpu, .memory, .user]]
+        let silicon = Silicon.isAppleSilicon
+        let all = allCases.filter { silicon || ($0 != .gpu && $0 != .energy) }
+        let middle: [ProcessColumn] = silicon ? [.name, .cpu, .gpu, .memory, .threads, .disk, .user] : [.name, .cpu, .memory, .threads, .disk, .user]
+        let tiers: [[ProcessColumn]] = [all, middle, [.name, .cpu, .memory, .user]]
         return tiers.first { tier in
             let fixed = tier.compactMap(\.width).reduce(0, +) + DS.Space.s2 * CGFloat(tier.count - 1) + DS.Space.s4 * 2
             return width - fixed >= DS.Space.s16 * 3 + DS.Space.s1 * 2
@@ -329,6 +342,8 @@ enum ProcessColumn: CaseIterable {
         switch self {
         case .name: tr("进程")
         case .cpu: "CPU"
+        case .gpu: "GPU"
+        case .energy: tr("估算功耗")
         case .cpuTime: tr("CPU 时间")
         case .memory: tr("内存")
         case .threads: tr("线程")
@@ -341,7 +356,7 @@ enum ProcessColumn: CaseIterable {
     var width: CGFloat? {
         switch self {
         case .name: nil
-        case .cpu, .memory, .user: DS.Size.valueColumn
+        case .cpu, .gpu, .energy, .memory, .user: DS.Size.valueColumn
         case .cpuTime, .disk: DS.Size.valueColumn + DS.Space.s4
         case .threads, .wakeups: DS.Size.valueColumn
         }
@@ -351,6 +366,8 @@ enum ProcessColumn: CaseIterable {
         switch self {
         case .cpu: cpuPerCore ? tr("以单核满载为 100%") : tr("占整机 CPU 的比例：全部核心跑满为 100%，与系统总占用同一口径")
         case .cpuTime: tr("进程启动以来累计占用的 CPU 时间")
+        case .gpu: tr("GPU 为该进程工作的时间占比")
+        case .energy: tr("系统按 CPU 用量估算的功耗，不含 GPU 与神经网络引擎（只能读取自己的进程）")
         case .memory: tr("自己的进程为实际占用内存，系统进程为常驻内存")
         case .threads: tr("线程数（只能读取自己的进程）")
         case .wakeups: tr("每秒让 CPU 从空闲中唤醒的次数，越高越耗电")
@@ -372,6 +389,8 @@ enum ProcessColumn: CaseIterable {
         switch self {
         case .name: lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         case .cpu: lhs.cpu < rhs.cpu
+        case .gpu: (lhs.gpu ?? -1) < (rhs.gpu ?? -1)
+        case .energy: (lhs.energy ?? -1) < (rhs.energy ?? -1)
         case .cpuTime: lhs.cpuTime < rhs.cpuTime
         case .memory: lhs.memory < rhs.memory
         case .threads: (lhs.threads ?? -1) < (rhs.threads ?? -1)
@@ -457,6 +476,8 @@ private struct ProcessTableRow: View {
         switch column {
         case .name: row.title
         case .cpu: ProcessColumn.cpuText(row.cpu, perCore: cpuPerCore)
+        case .gpu: row.gpu.map { $0 < 0.0005 ? "0%" : Format.percent($0) } ?? "—"
+        case .energy: SiliconFormat.processPower(row.energy)
         case .cpuTime: Format.cpuTime(row.cpuTime)
         case .memory: Format.bytes(row.memory)
         case .threads: row.threads.map(String.init) ?? "—"

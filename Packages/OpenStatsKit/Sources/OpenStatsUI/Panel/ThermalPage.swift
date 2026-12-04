@@ -17,6 +17,8 @@ struct ThermalPage: View {
                 FanCurveCard()
             }
             PowerCard()
+            EnergyFlowCard()
+            StressTestCard()
             FanSafetySettings()
         }
     }
