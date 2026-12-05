@@ -57,19 +57,9 @@ enum SnapshotRenderer {
         await model.hub.stop()
         model.network.setVisibility(inMenuBar: false, detailVisible: false)
         model.network.maskForSnapshot()
-        // 清理页展示真实扫描结果（只读，不删除任何文件）
-        model.cleaner.scan()
-        while model.cleaner.isBusy { try? await Task.sleep(for: .milliseconds(200)) }
         model.history.load(.day)
         model.startupItems.refresh()
-        model.uninstaller.loadApps()
         try? await Task.sleep(for: .seconds(2))
-        // 环境变量 OPENSTATS_SNAPSHOT_UNINSTALL=<bundle id>：卸载页选中这个应用并等残留扫描完成（只读，不卸载）
-        if let identifier = ProcessInfo.processInfo.environment["OPENSTATS_SNAPSHOT_UNINSTALL"],
-           let app = model.uninstaller.apps.first(where: { $0.bundleIdentifier == identifier }) {
-            model.uninstaller.select(app)
-            for _ in 0..<600 where model.uninstaller.isScanning { try? await Task.sleep(for: .milliseconds(100)) }
-        }
         model.updates.showPreview(UpdateRelease(
             version: "0.3.0", build: "3", date: "2026-09-20", minimumSystem: "14.0",
             url: URL(string: "https://getopenstats.com/download/OpenStats-0.3.0.zip")!, sha256: String(repeating: "0", count: 64),

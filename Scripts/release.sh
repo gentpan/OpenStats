@@ -133,7 +133,7 @@ cask "openstats" do
 
   url "${DOWNLOAD_BASE}/OpenStats-#{version}-#{arch}.dmg"
   name "OpenStats"
-  desc "Menu bar system monitor with fan control, keep-awake and cleanup"
+  desc "Menu bar system monitor with fan control and keep-awake"
   homepage "https://getopenstats.com/"
 
   # 新版本以官网的在线升级清单为准

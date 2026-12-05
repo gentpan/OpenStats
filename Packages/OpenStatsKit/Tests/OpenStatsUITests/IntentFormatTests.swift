@@ -65,7 +65,7 @@ import Testing
     @Test func pagesMapToPanelTabs() {
         // App 目标里的页面选项（PageOption）用的是这些原始值
         let pages = ["overview", "system", "history", "cpu", "gpu", "memory", "disk", "network", "thermal", "battery",
-                     "processes", "keepAwake", "cleaner", "uninstaller", "startupItems", "settingsGeneral"]
+                     "processes", "keepAwake", "startupItems", "settingsGeneral"]
         for page in pages { #expect(IntentFormat.page(page)?.rawValue == page) }
         #expect(IntentFormat.page(nil) == nil)
         #expect(IntentFormat.page("nowhere") == nil)

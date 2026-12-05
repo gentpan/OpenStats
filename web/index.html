@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenStats — Mac 的状态，抬眼就看见</title>
-<meta name="description" content="OpenStats 把 CPU、GPU、内存、网络与温度放进 macOS 菜单栏，点开就是一张完整的面板；还能调风扇、防休眠、一键清理。数据在本机读取，没有统计上报。">
+<meta name="description" content="OpenStats 把 CPU、GPU、内存、网络与温度放进 macOS 菜单栏，点开就是一张完整的面板；还能调风扇、防休眠。数据在本机读取，没有统计上报。">
 <meta name="theme-color" content="#1b2a5c" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://getopenstats.com/">
 <meta property="og:title" content="OpenStats — Mac 的状态，抬眼就看见">
-<meta property="og:description" content="CPU、GPU、内存、网络与温度常驻菜单栏，点开就是一张完整的面板；还能调风扇、防休眠、一键清理。">
+<meta property="og:description" content="CPU、GPU、内存、网络与温度常驻菜单栏，点开就是一张完整的面板；还能调风扇、防休眠。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://getopenstats.com/">
 <meta property="og:site_name" content="OpenStats">
@@ -74,7 +74,6 @@
         <a role="menuitem" href="#cards">点开每一项</a>
         <a role="menuitem" href="#thermal">风扇与防休眠</a>
         <a role="menuitem" href="#network">网络与 IP 纯净度</a>
-        <a role="menuitem" href="#cleanup">清理与卸载</a>
       </div>
     </div>
     <div class="mb-menu">
@@ -125,7 +124,7 @@
   <section class="hero" aria-labelledby="heroTitle">
     <p class="hero__kicker"><span class="hero__dot" aria-hidden="true"></span>免费 · 原生 Swift · 数据只在本机</p>
     <h1 class="hero__title" id="heroTitle">Mac 的状态，<br>抬眼就看见</h1>
-    <p class="hero__lead">CPU、GPU、内存、网络与温度常驻菜单栏，点开就是一张完整的面板。还能调风扇、防休眠、一键清理、卸载应用、检测 IP 纯净度。</p>
+    <p class="hero__lead">CPU、GPU、内存、网络与温度常驻菜单栏，点开就是一张完整的面板。还能调风扇、防休眠、管理启动项、检测 IP 纯净度。</p>
     <div class="hero__actions">
       <a class="dl-btn" href="download/OpenStats-0.7.0-AppleSilicon.dmg" download>
         <svg width="15" height="18" viewBox="0 0 14 17" fill="currentColor" aria-hidden="true"><path d="M11.5 9c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.6-1.2 0-2.4.7-3 1.8-1.3 2.2-.3 5.4 1 7.2.6.8 1.3 1.8 2.2 1.7.9 0 1.2-.6 2.2-.6 1 0 1.3.6 2.2.5.9 0 1.5-.8 2.1-1.7.7-1 .9-1.9.9-1.9s-1.8-.7-1.8-2.7zM9.7 3.2c.5-.6.8-1.4.7-2.2-.7 0-1.6.5-2.1 1.1-.5.6-.9 1.4-.8 2.2.8.1 1.7-.4 2.2-1.1z"/></svg>
@@ -148,7 +147,6 @@
     <a class="dock__item" href="#features" data-tip="功能"><span class="dock__art dock__art--finder" aria-hidden="true"></span></a>
     <button class="dock__item dock__item--running" id="dockOpenStats" type="button" data-tip="OpenStats"><img class="dock__art" src="assets/icon.png?v=d567532d" alt="OpenStats"></button>
     <a class="dock__item" href="#thermal" data-tip="风扇与防休眠"><span class="dock__art dock__art--fan" aria-hidden="true"></span></a>
-    <a class="dock__item" href="#cleanup" data-tip="清理与卸载"><span class="dock__art dock__art--clean" aria-hidden="true"></span></a>
     <a class="dock__item" href="#install" data-tip="Homebrew 安装"><span class="dock__art dock__art--terminal" aria-hidden="true"></span></a>
     <span class="dock__divider" aria-hidden="true"></span>
     <a class="dock__item" href="#download" data-tip="下载"><span class="dock__art dock__art--download" aria-hidden="true"></span></a>
@@ -181,7 +179,7 @@
         <article class="trio__item">
           <span class="trio__icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="1.5"/><path d="M8 6.5C8 3 9.5 1.8 11 2.6s1 3.4-3 3.9M9.5 8c3.5 0 4.7 1.5 3.9 3s-3.4 1-3.9-3M8 9.5c0 3.5-1.5 4.7-3 3.9s-1-3.4 3-3.9M6.5 8C3 8 1.8 6.5 2.6 5s3.4-1 3.9 3"/></svg></span>
           <h3>看完还能动手</h3>
-          <p>风扇一键降温或强冷，防休眠选好时长就走开，缓存、日志与卸载残留一次清干净，DNS 一键切换。</p>
+          <p>风扇一键降温或强冷，防休眠选好时长就走开，启动项一键停用，DNS 一键切换。</p>
         </article>
       </div>
       <div class="grid reveal">
@@ -191,8 +189,8 @@
         <article class="tile"><h3>IP 纯净度检测</h3><p>CleanIP.io 纯净度评分从 F 到 A+，一眼看出出口 IP 是否被标记为 VPN、代理、Tor、机房或有滥用记录。</p></article>
         <article class="tile"><h3>风扇调速与防休眠</h3><p>自动、降温、强冷、自定义风扇；防休眠 1 到 12 小时或一直保持，合盖继续运行，过热或电量过低自动恢复。</p></article>
         <article class="tile"><h3>GPU、磁盘与电池</h3><p>GPU 功耗、频率与利用率；磁盘按卷拆开看用户数据与系统占用，SSD 健康与累计写入；电池容量、电压与电流。</p></article>
-        <article class="tile"><h3>安全的清理</h3><p>缓存、日志、浏览器与开发者缓存先扫描预览再清理，钥匙串、Cookie 与历史记录一律不碰。</p></article>
-        <article class="tile"><h3>卸载应用与启动项</h3><p>卸载时找出应用留下的缓存、偏好设置、容器与登录项，连同应用移到废纸篓；启动项一览，一键停用。</p></article>
+        <article class="tile"><h3>进程</h3><p>按 CPU、内存、GPU 与估算功耗排序；看不懂的进程可以让 Apple 智能在本机解释。</p></article>
+        <article class="tile"><h3>启动项</h3><p>列出 LaunchAgents 与 LaunchDaemons，显示所属应用与运行状态，自己的启动项一键停用。</p></article>
         <article class="tile"><h3>数据留在本机</h3><p>指标来自本机内核、IOKit 与 SMC，没有统计上报；账号可选，只用来同步设置。</p></article>
       </div>
     </div>
@@ -266,21 +264,6 @@
     </div>
   </section>
 
-  <!-- ── 清理与卸载 ── -->
-  <section class="band band--alt" id="cleanup">
-    <div class="shell split reveal">
-      <div class="split__text">
-        <p class="eyebrow">清理与卸载</p>
-        <h2>先看清再删，<br>不该碰的一律不碰</h2>
-        <p>缓存、日志、浏览器与开发者缓存先扫描、逐项预览再清理；正在运行的应用的缓存会跳过，下载目录里的内容先移到废纸篓。</p>
-        <p>卸载应用时一并找出它留下的缓存、偏好设置、容器、登录项与崩溃报告，共享的目录默认保留。</p>
-      </div>
-      <div class="split__demo">
-        <div class="demo-card demo-card--wide" id="cleanDemo"></div>
-      </div>
-    </div>
-  </section>
-
   <!-- ── 隐私 ── -->
   <section class="band" id="privacy">
     <div class="shell">
@@ -335,6 +318,39 @@
       <!-- 由 Scripts/sync_changelog.py 从 CHANGELOG.md 生成，请勿手改。 -->
       <div class="log">
         <article class="log__day">
+          <div class="log__head"><time datetime="2026-12-05">2026-12-05</time><span class="log__tag">0.8.0</span></div>
+          <p class="log__counts">新增 19 · 调整 2 · 修复 1</p>
+          <ul class="log__list">
+            <li><span class="log__kind">新增</span>自定义提醒规则：在「设置 · 通知 · 自定义规则」里任选指标（CPU 总占用、各组最高温度、GPU 占用、内存占用率与压力、交换区、启动盘可用空间、磁盘读写、网络上下行、电池电量、整机功耗、风扇转速），设“高于 / 低于”的阈值、持续多久才提醒、两次提醒的间隔，可选恢复时再通知一次。原有的 7 种提醒不变。</li>
+            <li><span class="log__kind">新增</span>风扇曲线：温度与风扇页的调速模式新增“曲线”，按温度自动调转速。可选安静、均衡、性能三个预设或自己拖动曲线上的点，温度来源可选 CPU 最高、CPU 平均、GPU 或整机最高；升温立刻跟上、降温低 3°C 才减速，避免忽快忽慢。CPU 达到安全温度时同样交还系统控制。</li>
+            <li><span class="log__kind">新增</span>Apple 芯片功耗：GPU 弹窗新增“芯片功耗”，列出 GPU、神经网络引擎、内存与媒体引擎的功耗；部分芯片的后三项几分钟才刷新一次，显示的是近几分钟的平均值。</li>
+            <li><span class="log__kind">新增</span>按应用的 GPU 占用与估算功耗：进程页新增 GPU 与“估算功耗”两列，GPU 弹窗新增“GPU 占用最多的应用”。</li>
+            <li><span class="log__kind">新增</span>降频检测：CPU 弹窗显示性能核是否正在降频（高负载下频率明显低于最高频率，且温度高或热状态异常）。</li>
+            <li><span class="log__kind">新增</span>温度与风扇页新增“能量流向”：电源输入或电池放电 → 整机消耗（拆成 GPU、神经网络引擎、内存、媒体引擎和其余部分）→ 电池充电。</li>
+            <li><span class="log__kind">新增</span>温度与风扇页新增“压力测试”：可选 30 秒、1 分钟或 3 分钟，所有核心满载，实时画出 CPU 温度、性能核频率与整机功耗，结束后给出最高温度、平均频率，以及是否出现降频。</li>
+            <li><span class="log__kind">新增</span>每块磁盘的读写速度：接了外置盘时，磁盘弹窗和磁盘页按盘分别显示读写速度。</li>
+          </ul>
+          <details class="log__rest">
+            <summary>还有 14 项</summary>
+            <ul class="log__list">
+              <li><span class="log__kind">新增</span>菜单栏新增“传感器温度”项：可以把任意温度分组、单个传感器或 SSD 温度放进菜单栏。</li>
+              <li><span class="log__kind">新增</span>菜单栏新增“Wi-Fi”项：显示当前 Wi-Fi 名称，可选信号强度格数；有线和断网时分别显示“有线”“离线”。读取 Wi-Fi 名称需要定位授权，打开这一项时会询问一次，之后也可以在网络详情里点“允许读取”。</li>
+              <li><span class="log__kind">新增</span>网速新增“接口图标”样式：网速前面用图标标出当前走的是 Wi-Fi、有线、VPN 还是已离线。</li>
+              <li><span class="log__kind">新增</span>菜单栏图标被系统隐藏（例如 macOS 26 在「系统设置 · 菜单栏」里关掉了 OpenStats，或被刘海挤掉）时，启动后会打开主窗口提醒，并可直接打开系统设置。</li>
+              <li><span class="log__kind">新增</span>历史页可以把当前范围导出为 CSV 或 JSON；保留时长可选 7、30 或 90 天，时间范围新增“30 天”，超过 8 天的数据按小时合并保存。</li>
+              <li><span class="log__kind">新增</span>指标接口：监控大屏服务新增 <code>/api/v1/snapshot</code>（JSON）与 <code>/metrics</code>（Prometheus 格式），可接入 Grafana、Home Assistant 等。局域网访问需要在「设置 · 监控大屏」里生成的令牌，本机访问不需要。</li>
+              <li><span class="log__kind">新增</span>远程设备：在「设置 · 监控大屏 · 远程设备」里添加局域网里其他 Mac 上的 OpenStats（也可以自动发现），侧边栏新增“远程设备”页，按设备显示 CPU、内存、温度、网络、电池和在线状态。</li>
+              <li><span class="log__kind">新增</span>快捷指令：可以在“快捷指令”里读取 CPU 占用与温度、内存、磁盘空间、电池、网速和公网 IP，也可以开关防休眠、释放内存、刷新 DNS 缓存、切换风扇模式、打开指定页面。</li>
+              <li><span class="log__kind">新增</span>控制中心（macOS 26）新增防休眠开关、释放内存和打开 OpenStats 三个控件。</li>
+              <li><span class="log__kind">新增</span>小组件新增“网络速度”“温度与风扇”“电池与蓝牙设备”；“系统概览”可以自选显示哪几项。温度、风扇和蓝牙电量需要 OpenStats 在运行。</li>
+              <li><span class="log__kind">新增</span>界面语言新增繁体中文与日语。</li>
+              <li><span class="log__kind">调整</span>「设置 · 通用」的语言选项改成下拉菜单。</li>
+              <li><span class="log__kind">调整</span>选择英文等界面语言时，系统提供的菜单与对话框按钮也跟随应用语言。</li>
+              <li><span class="log__kind">修复</span>修复在网络详情里点击折叠的 DNS 等行展开时偶尔闪退的问题：会在点击后立刻消失的行与折叠按钮不再挂系统悬停提示。跟进 <a href="https://github.com/gentpan/OpenStats/issues/23">Issue #23</a>。</li>
+            </ul>
+          </details>
+        </article>
+        <article class="log__day">
           <div class="log__head"><time datetime="2026-11-27">2026-11-27</time><span class="log__tag">0.7.6</span></div>
           <p class="log__counts">修复 1</p>
           <ul class="log__list">
@@ -354,6 +370,8 @@
             <li><span class="log__kind">修复</span>修复关闭合盖防休眠时如果恢复系统睡眠失败，界面显示已关闭、系统却一直禁止睡眠的问题：现在会自动重试直到恢复，辅助工具重新连上时也会立刻补发。</li>
           </ul>
         </article>
+        <details class="log__older">
+          <summary>更早的更新（31 天）</summary>
         <article class="log__day">
           <div class="log__head"><time datetime="2026-11-20">2026-11-20</time><span class="log__tag">0.7.4</span></div>
           <p class="log__counts">新增 3</p>
@@ -363,8 +381,6 @@
             <li><span class="log__kind">新增</span>「设置 · 通用」新增“排行显示数量”：CPU、内存弹窗的“按应用汇总”与仪表盘的“高占用进程”可以改成 10 条或 15 条；默认仍分别是 6 条和 5 条。</li>
           </ul>
         </article>
-        <details class="log__older">
-          <summary>更早的更新（30 天）</summary>
         <article class="log__day">
           <div class="log__head"><time datetime="2026-11-08">2026-11-08</time><span class="log__tag">0.7.4</span></div>
           <p class="log__counts">新增 4 · 调整 6</p>
@@ -843,11 +859,7 @@
       </details>
       <details class="faq">
         <summary>为什么不上 App Store？</summary>
-        <p>App Store 的沙盒不允许访问 SMC、读取其他应用的缓存和安装特权辅助工具，而这正是大部分功能。</p>
-      </details>
-      <details class="faq">
-        <summary>清理会不会删掉重要文件？</summary>
-        <p>只清理白名单目录中的缓存与日志，钥匙串、密码管理器、VPN、Cookie、历史记录一律不碰；清理前可以展开查看每一项，下载目录中的内容会先移到废纸篓。</p>
+        <p>App Store 的沙盒不允许访问 SMC 和安装特权辅助工具，而这正是大部分功能。</p>
       </details>
       <details class="faq">
         <summary>怎么安装、卸载？</summary>

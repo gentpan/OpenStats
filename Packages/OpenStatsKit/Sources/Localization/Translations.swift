@@ -10,11 +10,7 @@ extension Translations {
 合并显示时，用每项右侧的上移、下移按钮调整菜单栏顺序。顺序会保存，关闭再开启项目也会保持。	In combined mode, use the up and down buttons next to each item to change the menu bar order. The order is saved, including when items are turned off and back on.
 将{}向前移动	Move {} earlier
 将{}向后移动	Move {} later
-检测到相同应用的其他安装副本；本次只移除所选应用，共用的数据会保留。	Another copy of this app is installed. Only the selected app will be removed; shared data will be kept.
-部分目录无法读取或为符号链接，残留扫描可能不完整。可检查权限后重新扫描。	Some folders are unreadable or are symbolic links, so the scan may be incomplete. Check access permissions and scan again.
  {} 英寸	 {}-inch
- · {} 项使用中	 · {} in use
- · 移到废纸篓	 · Moves to Trash
 # OpenStats 诊断信息	# OpenStats Diagnostics
 1 个传感器	1 sensor
 1 个应用，系统自带的不列出	1 app; built-in apps are not listed
@@ -35,7 +31,6 @@ Apple 智能模型还在下载或准备中，请稍后再试。	The Apple Intell
 Apple 智能没有给出回答：{}	Apple Intelligence didn't answer: {}
 Apple 智能解释	Apple Intelligence
 Apple（系统自带）	Apple (built in)
-Application Support 中只允许清理缓存目录	Only cache folders inside Application Support can be cleaned
 CPU 占用 {}，已持续超过 1 分钟。可以打开 CPU 详情，在“按应用汇总”里看看是哪个应用在占用。	CPU usage has been {} for over a minute. Open the CPU details and check By App to see which app is busy.
 CPU 总占用持续 1 分钟高于设定值，通常是某个应用卡住或在后台狂跑	Total CPU usage stays above the set level for 1 minute, usually an app that is stuck or running wild in the background
 CPU 持续高负载	CPU Under Sustained Load
@@ -65,11 +60,9 @@ CPU 过热	CPU Overheating
 CPU：{}（以单核满载为 100%）	CPU: {} (100% = one full core)
 Cloudflare 接入节点（机场代码）	Cloudflare edge location (airport code)
 Cloudflare（1.1.1.1）	Cloudflare (1.1.1.1)
-CoreSimulator 的动态库与运行时缓存	CoreSimulator dyld and runtime caches
 DNS 地址格式不正确	Invalid DNS address
 DNS 已设置为 {}	DNS set to {}
 DNS 缓存已刷新	DNS cache flushed
-DerivedData，下次编译时自动重建	DerivedData; rebuilt on the next build
 GPU 占用	GPU Usage
 Globalping 返回了错误（HTTP {}）	Globalping returned an error (HTTP {})
 Google（8.8.8.8）	Google (8.8.8.8)
@@ -101,11 +94,8 @@ VPN 不允许绕开它直连，TCP 建连会被本机代理提前应答，测不
 VPN 不允许绕开它连接	The VPN doesn't allow bypassing it
 VPN 不允许绕开它连接，读不到本机网络原本的出口。下方按出口列出各网站。	The VPN doesn't allow connections that bypass it, so your network's original exit can't be read. Sites are listed by exit below.
 VPN 隧道	VPN Tunnel
-Xcode 归档	Xcode Archives
-Xcode 编译缓存	Xcode Build Cache
 cleanip.io 对这次评分的把握：各数据源结论越一致越高	How sure cleanip.io is about this score: the more its sources agree, the higher
 macOS 系统目录（系统组件）	macOS system folder (system component)
-npm 缓存	npm Cache
 {} {} 英寸	{} {}-inch
 {} · {} 个	{} · {}
 {} · {} 核	{} · {} cores
@@ -113,33 +103,26 @@ npm 缓存	npm Cache
 {} · 负载 {}/{}	{} · load {}/{}
 {} 个	{}
 {} 个传感器	{} sensors
-{} 个应用，系统自带的不列出	{} apps; built-in apps are not listed
 {} 个网站	{} sites
 {} 个进程	{} processes
 {} 分钟	{} min
-{} 可用 {} · 共 {}	{} {} free · {} total
 {} 天	{} d
 {} 天 {} 小时	{} d {} h
 {} 小时	{} h
 {} 小时 {} 分钟	{} h {} min
 {} 核	{} cores
 {} 正在运行	{} is running
-{} 正在运行，卸载前需要先退出。	{} is running. Quit it before uninstalling.
 {} 测	at {}
 {} 秒	{}s
 {} 秒·{} MB	{}s · {} MB
 {} 组	{} groups
-{} 缓存	{} Cache
 {} 英寸	{}-inch
-{} 项	{} items
 {} 项 · 可直接停用	{} items · can be turned off here
 {} 项 · 需要管理员权限，只读	{} items · needs admin, read-only
-{} 项失败	{} failed
 {}%（阈值 {}%）	{}% (threshold {}%)
 {}{}只剩 {}%，记得充电。	{}{} is down to {}%. Time to charge.
 {}{}（{}）	{}{} ({})
 {}。系统会自动分配任务，不用你操心	{}. macOS assigns work between them automatically.
-{}前	{} ago
 {}前检测	Checked {} ago
 {}后充满	Full in {}
 {}电量低	{} battery low
@@ -149,11 +132,8 @@ npm 缓存	npm Cache
 {}，后台{}	{}, background {}
 {}：{}	{}: {}
 {}：{}/{} 个节点连得上	{}: {}/{} nodes reachable
-~/.npm/_cacache，安装依赖时自动重新下载	~/.npm/_cacache; downloaded again when installing dependencies
-~/Library/Caches 中各应用的缓存，删除后会按需重建	App caches in ~/Library/Caches; rebuilt as needed
-~/Library/Logs 中的日志和诊断报告	Logs and diagnostic reports in ~/Library/Logs
 · 结果反映 OpenStats 自己发出的请求，按应用分流的规则下其他应用可能走不同出口	· Results reflect requests sent by OpenStats; with per-app rules, other apps may use different exits
-“{}”只剩 {} 可用。可以用 OpenStats 的清理功能释放缓存。	“{}” has only {} free. Use OpenStats Cleanup to clear caches.
+“{}”只剩 {} 可用。	“{}” has only {} free.
 “{}”（{}）会移到废纸篓，可以从废纸篓放回。	“{1}” ({2}) will be moved to the Trash; you can put it back from there.
 、	, 
 一般	Fair
@@ -171,17 +151,12 @@ npm 缓存	npm Cache
 下行	Download
 下载	Download
 下载失败：{}	Download failed: {}
-下载目录中的 .dmg / .pkg / .xip / .iso，移到废纸篓	.dmg / .pkg / .xip / .iso files in Downloads; moved to Trash
 不可用	Unavailable
-不在允许清理的目录内	Not inside an allowed cleanup folder
-不在可卸载的位置：{}	Not in a location that can be uninstalled: {}
 不提供电量	No battery info
 不支持 IPv6	IPv6 not supported
 不是团队 {} 签名的完整应用（{}）	Not a complete app signed by team {} ({})
-不是应用程序	Not an application
 不是绝对路径	Not an absolute path
 不经过代理	Without proxy
-不能删除清理目录本身	Can't delete the cleanup folder itself
 不限	No limit
 不限时	Indefinitely
 与 30 秒前持平	Same as 30s ago
@@ -198,7 +173,6 @@ npm 缓存	npm Cache
 仅图标模式下菜单栏不显示数值，下面的风格与显示项目暂不生效；切回其他布局后恢复。	In Icon Only mode the menu bar shows no values, so the style and item settings below are paused. They come back when you switch to another layout.
 仅系统不休眠	Keep system awake
 介质错误	Media errors
-从左侧选择应用，或把应用拖到这里	Choose an app on the left, or drop one here
 从未	Never
 从这个节点下载测速，上限 {}	Download from this node, up to {}
 代理	Proxy
@@ -213,7 +187,6 @@ npm 缓存	npm Cache
 以后再说	Later
 仪表盘	Dashboard
 企业 IP	Business IP
-找出应用留下的数据、缓存、容器与登录启动项，勾选后移到废纸篓，可以放回	Finds the app's data, caches, containers, and login items. Select items to move to the Trash; you can put them back.
 会结束这个应用的 {} 个进程，未保存的内容可能会丢失。强制退出会立即结束，不给应用保存的机会。	This ends {} processes of the app and unsaved work may be lost. Force Quit ends them immediately without letting the app save.
 传输速率	Link rate
 位置	Location
@@ -230,7 +203,6 @@ npm 缓存	npm Cache
 信号强度	Signal
 修改 DNS 需要管理员权限：已安装辅助工具时直接修改，否则每次弹出系统授权框。	Changing DNS needs administrator permission: it's applied directly when the helper is installed, otherwise the system asks each time.
 修改地址	Edit addresses
-偏好设置	Preferences
 偏高	Elevated
 停止	Stop
 停用	Turn Off
@@ -290,7 +262,6 @@ npm 缓存	npm Cache
 分流正常	Split Routing Works
 切换到浅色	Switch to Light
 切换到深色	Switch to Dark
-刚刚	Just now
 刚刚检测	Checked just now
 刚刚被使用	Recently used
 删除	Delete
@@ -319,10 +290,7 @@ npm 缓存	npm Cache
 占用	Usage
 占用超过 85%（电池电量低于 20%）时数值与图形显示为红色	Values and graphics turn red above 85% usage (below 20% battery)
 占用高于	Usage above
-卸载	Uninstall
-卸载“{}”？	Uninstall “{}”?
 卸载失败：{}	Uninstall failed: {}
-卸载应用	Uninstaller
 历史	History
 历史记录	History
 历史记录已关闭，下面是关闭前记录的数据。	History recording is off. Below is data recorded before it was turned off.
@@ -336,7 +304,6 @@ npm 缓存	npm Cache
 原因	Reason
 原生 IP	Native IP
 去批准	Approve
-去授权	Grant Access
 双行圆点	Dots
 双行居中	Stacked, Centered
 双行文字	Stacked Text
@@ -349,11 +316,8 @@ npm 缓存	npm Cache
 发送	Send
 发送测试通知	Send Test Notification
 取消	Cancel
-受保护	Protected
-受保护的项目：{}	Protected item: {}
 另一台 Mac	Another Mac
 另有 {} 个出口，见网站分流	{} more exits, see Site Routing
-另有 {} 移到废纸篓	Plus {} moved to Trash
 另有 {} 项	{} more
 只含当前用户的进程	Your processes only
 只在打开温度与风扇页面时记录	Recorded only while Temperature & Fans is open
@@ -362,18 +326,8 @@ npm 缓存	npm Cache
 只在菜单栏显示电池或打开电池页面时记录	Recorded only while Battery is in the menu bar or the Battery page is open
 只显示 OpenStats 标志，点击弹出完整面板	Shows only the OpenStats logo; click for the full panel
 只显示菜单栏时的采样间隔；打开弹窗或主窗口时为 1 秒（进程页 2 秒）	Sampling interval when only the menu bar is shown; 1 second with a popover or window open (2 seconds on Processes)
-查找应用数据、辅助组件和沙盒容器；可能共用的数据默认不勾选。所选项目会移到废纸篓，程序坞图标只在应用成功移除后清除。	Finds app data, bundled helpers, and sandbox containers. Potentially shared data is left unchecked. Selected items move to the Trash; the Dock icon is removed only after the app is successfully moved.
-可能与其他应用共用，默认保留	May be shared with other apps; kept by default
-请先选择要移到废纸篓的项目。	Select items to move to the Trash first.
-应用本体未能移动，仍保留在原处，可重试。	The app could not be moved. It remains in its original location; you can try again.
-已将 {} 的 {} 项残留移到废纸篓，约 {}{}。需要时可以在废纸篓里放回。	Moved {2} leftovers for {1} to the Trash, about {3}{4}. You can put them back from the Trash.
-清理“{}”的残留？	Clean up leftovers for “{}”?
-勾选的 {} 项残留会移到废纸篓，约 {}。清空废纸篓前都可以放回。	The {} selected leftovers will move to the Trash, about {}. You can restore them until you empty the Trash.
-清理残留	Clean up leftovers
 只设置了系统代理：浏览器等应用走代理，命令行工具、游戏等不读代理设置的程序仍在直连。要接管全部流量，可以开启增强模式或 TUN 模式。	Only a system proxy is set: browsers and most apps use it, but command-line tools, games, and other programs that ignore proxy settings still connect directly. To route all traffic, turn on enhanced mode or TUN mode.
-可以恢复，但清空废纸篓前不会释放空间	Recoverable, but space isn't freed until the Trash is emptied
 可执行文件：{}	Executable: {}
-可清理 · 已选 {} 项	Cleanable · {} selected
 可清除	Purgeable
 可清除是系统随时可以腾出的缓存；访达显示的“可用”把它算在内	Purgeable is cache the system can free at any time; Finder's “available” figure includes it.
 可用	Available
@@ -443,7 +397,6 @@ npm 缓存	npm Cache
 外观	Appearance
 安全温度	Safety Temperature
 安装	Install
-安装包	Installers
 安装包不支持这台 Mac 的芯片	This update doesn't support this Mac's chip
 安装包内容不正确：{}	The update package is invalid: {}
 安装包校验值与版本清单不一致，已放弃安装	The update's checksum doesn't match the manifest; installation stopped
@@ -459,8 +412,6 @@ npm 缓存	npm Cache
 导出诊断信息	Export Diagnostics
 寿命偏低，注意备份	Low remaining life; keep backups
 寿命按厂商估算的已用比例计算；写入量越大消耗越快，日常使用通常可用很多年	Life is based on the vendor's wear estimate. Heavy writes wear it faster; typical use lasts many years.
-将清理 {} 个项目，共 {}。{}	{} items, {} total, will be cleaned. {}
-将移到废纸篓	Will move to Trash
 小标签在上、数值在下，两行靠右对齐，数值的右边不会跳	Small label on top, value below, both right-aligned so the value's right edge stays put
 尚未检查	Not checked yet
 屏幕保持常亮	Keep display on
@@ -473,18 +424,15 @@ npm 缓存	npm Cache
 左侧风扇	Left Fan
 左耳	Left
 已{}“{}”	{} “{}”
-已优化	Optimized
 已停用	Off
 已充满	Charged
 已删除 {} 个快照，腾出的空间稍后会反映在“可清除”里	Deleted {} snapshots; the freed space will show up under purgeable shortly
 已到设定时间，防休眠已关闭	Time's up; Keep Awake is off
 已加载	Loaded
-已卸载	Uninstalled
 已取消	Cancelled
 已取消登录	Sign-in cancelled
 已启用	Enabled
 已导出 {}	Exported {}
-已将 {} 与 {} 项残留移到废纸篓，约 {}{}{}。需要时可以在废纸篓里放回。	Moved {} and {} leftovers to the Trash, about {}{}{}. You can put them back from the Trash.
 已开启同步	Sync is on
 已恢复自动获取 DNS	DNS is automatic again
 已扫描 {} 个条目 · {}	Scanned {} items · {}
@@ -492,7 +440,6 @@ npm 缓存	npm Cache
 已拷贝	Copied
 已推出“{}”	Ejected “{}”
 已是最新版本	Up to date
-已清理	Cleaned
 已用	Used
 已用 {} · {}	{} used · {}
 已用内存占比	Memory used
@@ -501,8 +448,6 @@ npm 缓存	npm Cache
 已运行 	Up 
 已连接	Connected
 已连接的键盘、鼠标、耳机等电量低于 15% 时发送通知，每 10 分钟检查一次；菜单栏上的低电量提示在“菜单栏”里设置	A notification is sent when a connected keyboard, mouse, headphones or similar drops below 15%, checked every 10 minutes. The low-battery hint in the menu bar is set under Menu Bar
-已选 {} 项 · {}	{} selected · {}
-已释放	Freed
 已释放 {} 缓存内存	Freed {} of cached memory
 布局	Layout
 平均	Average
@@ -514,16 +459,9 @@ npm 缓存	npm Cache
 序列号	Serial Number
 应用	Apps
 应用 {} / 辅助工具 {}	App {} / Helper {}
-应用与勾选的 {} 项残留会移到废纸篓，约 {}。清空废纸篓前都可以放回。	The app and {} selected leftovers will move to the Trash, about {}. You can restore them until you empty the Trash.
 应用包内未找到辅助工具，请使用完整构建的 OpenStats.app	Helper not found in the app bundle. Use a complete OpenStats.app build.
 应用拒绝退出，可以试试强制退出	The app refused to quit. Try Force Quit.
-应用数据	App Data
-应用日志与崩溃报告	App Logs & Crash Reports
-应用本体	Application
-应用正在运行，请先退出	The app is running. Quit it first.
 应用程序文件夹	Applications folder
-应用缓存	App Caches
-废纸篓	Trash
 延迟	Latency
 开	On
 开关防休眠	Toggle Keep Awake
@@ -531,7 +469,6 @@ npm 缓存	npm Cache
 开发构建不支持在线升级	Development builds can't update online
 开发构建不支持在线升级，请下载安装包	Development builds can't update online; download the installer instead
 开发版	Development
-开发者	Developer
 开启	On
 开启后图标出现在菜单栏；按住 ⌘ 键拖动图标可以调整位置	Adds the icon to the menu bar; hold ⌘ and drag the icon to move it
 开始	Start
@@ -569,7 +506,6 @@ npm 缓存	npm Cache
 我的	Mine
 截图已输出到 {}	Snapshots saved to {}
 所属应用：{}（{}）	App: {} ({})
-所有内容先移到废纸篓。	Everything goes to the Trash first.
 所有指标合成一个图标，点击弹出完整面板：指标、进程与常用工具集中在一页	One icon for all metrics; click for a full panel with metrics, processes and tools on one page
 所有检测目标都连不上。请检查网络连接，或者代理软件是否正常运行。	None of the test targets could be reached. Check your network connection and whether your proxy app is running properly.
 所有用户	All Users
@@ -578,15 +514,11 @@ npm 缓存	npm Cache
 手动	Manual
 手动下载	Download Manually
 打包版本、系统与辅助工具状态、主要设置、最近 3 天的运行日志和崩溃报告，反馈问题时附上；会去掉序列号、IP 与硬件地址	Bundles version, system and helper status, main settings, and the last 3 days of logs and crash reports to attach to a bug report. Serial numbers, IP and hardware addresses are removed.
-打包生成的 .xcarchive，删除后无法重新符号化旧版本崩溃日志	.xcarchive bundles; without them old crash logs can't be symbolicated
 打开 OpenStats	Open OpenStats
 打开 SMC 失败 ({})	Failed to open SMC ({})
 打开网络详情时向 Cloudflare（1.1.1.1）或 ipify 查询一次公网地址，10 分钟内不重复请求；归属地、ASN、网络类型与纯净度由这台 Mac 直接向 cleanip.io 查询，只发送公网地址	When network details open, asks Cloudflare (1.1.1.1) or ipify for your public address, at most once every 10 minutes; location, ASN, network type and cleanliness are looked up by this Mac directly at cleanip.io, sending only the public address
 打开进程页	Show Processes
 打开通知设置	Open Notification Settings
-扫描中	Scanning
-扫描中…	Scanning…
-扫描于 	Scanned 
 抖动	Jitter
 抖音	Douyin
 折线历史	Line History
@@ -619,7 +551,6 @@ npm 缓存	npm Cache
 推出中…	Ejecting…
 推断	Inferred
 搜索名称、PID 或用户	Search name, PID or user
-搜索应用	Search apps
 摄像头、麦克风使用中	Camera and mic in use
 摄像头使用中	Camera in use
 摄像头未在使用	Camera not in use
@@ -649,8 +580,6 @@ npm 缓存	npm Cache
 无法读取签名	Couldn't read the signature
 无法连接辅助工具	Couldn't connect to the helper
 无法连接辅助工具：{}	Couldn't connect to the helper: {}
-无需清理	Nothing to clean
-日志与崩溃报告	Logs & Crash Reports
 显卡信息	GPU info
 显示 / 隐藏主窗口	Show / Hide Main Window
 显示 {} 项	{} shown
@@ -686,7 +615,6 @@ npm 缓存	npm Cache
 未发现	None found
 未在使用	Not in use
 未安装	Not Installed
-未完成的下载	Incomplete Downloads
 未开启，Mac 按系统设置休眠	Off; your Mac sleeps as usual
 未找到 AppleSMC 服务	AppleSMC service not found
 未检测到可调节的风扇	No adjustable fans found
@@ -714,7 +642,6 @@ npm 缓存	npm Cache
 查看全部进程	All Processes
 查看包含的项目	Show items
 查看完整更新日志	Full Changelog
-查看清理日志	View Cleanup Log
 查询中…	Looking up…
 查询公网 IP	Look Up Public IP
 查询已关闭	Lookup off
@@ -740,8 +667,6 @@ npm 缓存	npm Cache
 检测到 {}。直连会绕开它，测的是本机宽带；经 {} 测的是代理线路	{} detected. Direct bypasses it to test your own connection; via {} tests the proxy route
 检测到 {}，但测试的网站都在直连，没有经过代理出口。	{} was detected, but all tested sites connect directly without going through a proxy exit.
 模式	Mode
-模拟器	Simulators
-模拟器缓存	Simulator Caches
 正在下载	Downloading
 正在使用	In use
 正在修改 DNS…	Changing DNS…
@@ -751,10 +676,8 @@ npm 缓存	npm Cache
 正在安装，完成后 OpenStats 会自动重启。	Installing. OpenStats will relaunch when it's done.
 正在导出…	Exporting…
 正在导出诊断信息…	Exporting diagnostics…
-正在扫描应用…	Scanning apps…
 正在收集走势…	Collecting trend…
 正在本机生成…	Generating on this Mac…
-正在查找残留…	Finding leftovers…
 正在查询…	Looking up…
 正在核对启动盘的文件系统结构，通常几秒到几十秒	Verifying the startup disk's file system structure; this usually takes seconds to a minute
 正在核对校验值、开发者签名与 Apple 公证…	Verifying checksum, developer signature and Apple notarization…
@@ -765,11 +688,8 @@ npm 缓存	npm Cache
 正在测上行	Measuring upload
 正在测下行	Measuring download
 正在测延迟	Measuring latency
-正在清理…	Cleaning…
-正在移除…	Removing…
 正在统计…	Counting…
 正在统计各进程流量…	Measuring per-process traffic…
-正在计算可清理空间	Calculating cleanable space
 正在读取 SMART 信息；外置磁盘或不支持 NVMe SMART 的磁盘不显示	Reading SMART data; external disks and disks without NVMe SMART aren't shown
 正在读取…	Loading…
 正在读取传感器…	Reading sensors…
@@ -790,15 +710,12 @@ npm 缓存	npm Cache
 每项独立	Separate
 比 30 秒前低 {}%	{}% lower than 30s ago
 比 30 秒前高 {}%	{}% higher than 30s ago
-永久删除废纸篓中的内容，无法恢复	Permanently deletes items in the Trash; can't be undone
-沙盒容器	Containers
 没有匹配的进程	No matching processes
 没有启动项	No startup items
 没有已连接的蓝牙设备	No connected Bluetooth devices
 没有检测到 VPN 或系统代理，所有流量都从本机网络直接出去。	No VPN or system proxy detected. All traffic leaves directly from your network.
 没有检测到显示器	No displays detected
 没有电池	No battery
-没有移动任何文件{}	Nothing was moved{}
 没有超过 50 MB 的文件	No files over 50 MB
 流量历史	Traffic History
 流量经过 {}，系统 DNS 可能由它接管，修改后不一定生效。	Traffic goes through {}, which may take over system DNS, so changes might not apply.
@@ -808,17 +725,11 @@ npm 缓存	npm Cache
 测本机宽带、国内分省三网延迟与全球节点	Test your broadband, per-province latency in China and global nodes
 测试的网站都经 {} 的{}，没有暴露本机网络的地址。	All tested sites go through {}'s {}, so your network's own address isn't exposed.
 测速	Test
-浏览器	Browsers
 淘宝	Taobao
 深色	Dark
 深色菜单栏预览	Dark menu bar preview
 深色磨砂	Frosted Dark
-清理	Cleanup
-清理中…	Cleaning…
 清理可回收的缓存内存（需要管理员授权或辅助工具）	Frees reclaimable cached memory (needs admin approval or the helper)
-清理所选 {}	Clean Selected {}
-清理记录	Cleanup history
-清空废纸篓	Empty Trash
 清除	Clear
 清除…	Clear…
 清除全部历史记录？	Clear all history?
@@ -883,12 +794,10 @@ npm 缓存	npm Cache
 直连	Direct
 相当于“磁盘工具”里的急救，但只检查不修改：核对启动盘的目录结构、文件分配与快照元数据是否一致。	Like First Aid in Disk Utility, but read-only: checks that the startup disk's directory structure, allocation and snapshot metadata are consistent.
 省份	Province
-确认清理	Clean
 确认通知能正常显示	Check that notifications appear
 磁盘	Disk
 磁盘已用 {}	Disk {} used
 磁盘报告了严重警告，建议尽快备份	The disk reported a critical warning; back up soon
-磁盘清理	Disk Cleanup
 磁盘空间不足	Low Disk Space
 磁盘空间偏紧	Disk space is tight
 社交	Social
@@ -900,7 +809,6 @@ npm 缓存	npm Cache
 空闲	Idle
 空间占用	Space usage
 窗口	Window
-窗口状态	Saved State
 立即切换；显示器、应用名称等由系统提供的文字在下次启动时切换	Applies right away; names supplied by macOS, such as displays and apps, switch at next launch
 立即同步	Sync now
 竖向电量条表示当前占用比例	A vertical meter shows current usage
@@ -919,7 +827,6 @@ npm 缓存	npm Cache
 系统电池设置…	System Battery Settings…
 系统级资源库（第三方驱动、辅助工具或后台服务）	System Library (third-party drivers, helpers or background services)
 系统自动	Automatic
-系统自带的应用不能卸载	Built-in apps can't be uninstalled
 累计写入	Data written
 累计读取	Data read
 繁忙	Busy
@@ -940,8 +847,6 @@ npm 缓存	npm Cache
 统计家目录里每个文件夹占多少空间，并找出最大的文件；只读取大小，不改动任何文件。文件多时需要几十秒。	Measures how much space each folder in your home folder takes and finds the largest files. It only reads sizes and changes nothing; with many files it can take a minute.
 绿色正常、橙色偏高（60% 以上）、红色很高（85% 以上）	Green is normal, orange is high (above 60%), red is very high (above 85%)
 缓存	Caches
-缓存与日志直接删除，下载内容移到废纸篓。	Caches and logs are deleted; downloads go to the Trash.
-缓存也先移到废纸篓	Move caches to Trash too
 编辑	Edit
 网站	Site
 网站分流	Site Routing
@@ -959,8 +864,6 @@ npm 缓存	npm Cache
 网络连接已中断超过 20 秒。可以打开网络详情查看接口与路由器状态。	The network has been down for over 20 seconds. Open network details to check the interface and router.
 网络连接已经恢复。	The network connection is back.
 网络：{}	Network: {}
-网页数据	Web Data
-网页缓存与脚本缓存，不涉及 Cookie、历史记录和密码	Web and script caches; cookies, history and passwords are untouched
 置信度	Confidence
 联动	Wired
 能效核	Efficiency
@@ -989,7 +892,6 @@ npm 缓存	npm Cache
 蓝牙设备电量低	Bluetooth Battery Low
 在菜单栏显示低电量的蓝牙设备	Show low-battery Bluetooth devices in the menu bar
 解压失败：{}	Unzip failed: {}
-计算中	Calculating
 记录历史数据	Record History
 设置	Settings
 设置 · {}	Settings · {}
@@ -1022,7 +924,6 @@ npm 缓存	npm Cache
 走势时长	Trend duration
 超时	Timed out
 超级核	Super
-超过 1 天未更新的 .crdownload / .part / .download	.crdownload / .part / .download files untouched for over a day
 跟随整体（{}）	Follow overall ({})
 跟随系统	System
 路径不可读	Path not readable
@@ -1030,12 +931,11 @@ npm 缓存	npm Cache
 路径包含控制字符	Path contains control characters
 路由器	Router
 路由器（网关）	Router (gateway)
-跳过 {} 项	{} skipped
 跳过此版本	Skip This Version
 转速 {}	Speed {}
 转速最高的风扇	Fastest fan
 软件更新	Software Update
-轻量的 macOS 菜单栏系统监控：CPU、GPU、内存、网络、温度、风扇、防休眠与清理。	A lightweight macOS menu bar monitor: CPU, GPU, memory, network, temperature, fans, keep awake and cleanup.
+轻量的 macOS 菜单栏系统监控：CPU、GPU、内存、网络、温度、风扇与防休眠。	A lightweight macOS menu bar monitor: CPU, GPU, memory, network, temperature, fans and keep awake.
 较弱	Weak
 辅助工具	Helper
 辅助工具未启用	Helper is not enabled
@@ -1068,7 +968,6 @@ npm 缓存	npm Cache
 连接探测只在需要时运行，更省电	Connectivity probing runs only when needed, saving power
 退出	Quit
 退出 OpenStats	Quit OpenStats
-退出应用	Quit App
 退出应用…	Quit App…
 退出登录	Sign out
 适中	Moderate
@@ -1085,7 +984,6 @@ npm 缓存	npm Cache
 重做	Redo
 重新分析	Analyze again
 重新安装	Reinstall
-重新扫描	Rescan
 重新检测	Check Again
 重新生成	Regenerate
 重新读取蓝牙设备电量	Read Bluetooth device batteries again
@@ -1103,7 +1001,6 @@ npm 缓存	npm Cache
 隐藏 OpenStats	Hide OpenStats
 隐藏序列号	Hide Serial Number
 需要 macOS 26 及以上，并在系统设置中开启 Apple 智能。	Requires macOS 26 or later with Apple Intelligence turned on in System Settings.
-需要完全磁盘访问权限	Needs Full Disk Access
 需要注意	Needs attention
 需要管理员权限。已完成的 Time Machine 备份不受影响，只是本机上这些快照对应的时间点无法再从本地恢复。	Requires administrator privileges. Completed Time Machine backups are unaffected; you just won't be able to restore these points in time from this Mac.
 风扇	Fans
@@ -1124,7 +1021,6 @@ npm 缓存	npm Cache
 默认只在菜单栏运行；打开后，主窗口开着时图标出现在程序坞与 ⌘Tab 中	OpenStats lives in the menu bar by default. Turn this on to show its icon in the Dock and ⌘Tab while the main window is open
 （{}）	 ({})
 ，	, 
-，{} 项未能移动	, {} couldn't be moved
 {} 分	{} pts
 用户数据	User Data
 启动与恢复	Boot & Recovery
@@ -1165,21 +1061,7 @@ macOS 报告的热状态：偏高及以上时，系统会降低性能来降温	T
 写到磁盘上的内存。长期使用较多说明内存不够用，会拖慢速度	Memory written to disk. Heavy use over time means memory is short and slows the Mac down
 到探测目标的往返时间	Round-trip time to the probe target
 不在允许删除的区域内（家目录、应用程序文件夹之外）	Outside the areas where deletion is allowed (the home folder and the Applications folder)
-网页内核缓存	Web Engine Caches
-Electron 应用	Electron Apps
-Slack、Discord、VS Code、Cursor 等应用的网页、脚本与着色器缓存，不碰登录状态和数据	Web, script and shader caches of apps such as Slack, Discord, VS Code and Cursor. Sign-in state and data are left alone.
-Xcode 其他缓存	Other Xcode Caches
-Xcode 的缓存、Products、Interface Builder 缓存与 XCTest 设备，需要时会重新生成	Xcode's cache, Products, Interface Builder cache and XCTest devices. They are regenerated when needed.
-Xcode 设备支持文件（旧版本）	Xcode Device Support Files (older versions)
-连接设备时生成的符号文件，每个 1–3 GB。每种设备保留最新的 {} 个版本，再连接设备时会重新生成	Symbol files created when a device is connected, 1–3 GB each. The newest {} versions of each device are kept, and the rest are regenerated the next time the device is connected.
-前端构建缓存	Front-end Build Caches
-~/.cache 下的 vite、webpack、eslint、prettier、typescript、node-gyp、electron，以及 ~/.node-gyp	vite, webpack, eslint, prettier, typescript, node-gyp and electron under ~/.cache, plus ~/.node-gyp
-Python 工具缓存	Python Tool Caches
 pip、ruff、mypy 的缓存与 pyenv 的下载缓存；虚拟环境和已安装的版本不动	Caches of pip, ruff and mypy and pyenv's download cache. Virtual environments and installed versions are untouched.
-Rust 下载缓存	Rust Download Cache
-~/.cargo/registry/cache 里下载的 .crate 压缩包；已解压的源码、索引和工具链不动	The downloaded .crate archives in ~/.cargo/registry/cache. Extracted sources, the index and toolchains are untouched.
-Swift 包缓存	Swift Package Cache
-~/.cache/swift-package-manager，下次解析依赖时重新下载	~/.cache/swift-package-manager, downloaded again the next time dependencies are resolved
 路径为空	The path is empty
 受保护的位置：{}	Protected location: {}
 目标是符号链接	The target is a symbolic link
@@ -1189,28 +1071,6 @@ Swift 包缓存	Swift Package Cache
 路径在扫描之后被替换，请重新扫描	The path was replaced after scanning. Scan again.
 无法确认相关应用是否在运行	Can't tell whether the related app is running
 文件在扫描之后被改过，请重新扫描	The file changed after scanning. Scan again.
-启动项与后台服务	Launch Items & Background Services
-插件与扩展	Plug-ins & Extensions
-特权助手	Privileged Helpers
-安装回执	Install Receipts
-包名 {}	Bundle ID {}
-内嵌组件 {}	Embedded component {}
-应用组 {}	App group {}
-容器记录里的归属 {}	Owner in the container record: {}
-名称 {}	Name {}
-厂商目录下的 {}	{} in a vendor folder
-启动项指向本应用：{}	Launch item runs a program in this app: {}
-原生消息清单指向本应用：{}	Native messaging manifest points into this app: {}
-崩溃报告 {}	Crash report {}
-已知位置 {}	Known location {}
-依据：{}	Basis: {}
-有 {} 项名字匹配的文件没有通过检查，不会被移除。点“复制诊断”可以看到原因。	{} files matched by name did not pass the checks and won't be removed. Click “Copy Diagnostics” to see why.
-只找到了应用本体，没有找到任何残留。如果你确定还有残留，点“复制诊断”反馈给开发者。	Only the app itself was found, with no leftovers. If you're sure there are some, click “Copy Diagnostics” and send it to the developer.
-复制诊断	Copy Diagnostics
-已复制诊断信息，可以粘贴到反馈里	Diagnostics copied. You can paste them into your feedback.
-系统级残留（仅提示）	System-level leftovers (info only)
-这些在 /Library 等系统位置，需要管理员权限，这里不会自动处理。需要时可以在访达里查看。	These are in system locations such as /Library and need administrator access, so they aren't handled here. You can look at them in Finder.
-另有 {} 项系统级残留（在 /Library 等位置）没有处理，需要管理员权限。	{} system-level leftovers (in /Library and similar) were not handled; they need administrator access.
 外网不通	Internet unreachable
 路由器有回应，但路由器之外的网络没有回应	The router replies, but nothing beyond it does
 橙格：路由器有回应，但外网不通	Orange: the router replies but the internet is unreachable
@@ -1244,8 +1104,6 @@ Swift 包缓存	Swift Package Cache
 合并显示时菜单栏里各项之间的距离，数值越小越紧凑	Spacing between items in the combined menu bar icon; smaller is more compact
 关闭防休眠	Turn Off Keep Awake
 ，充电中	, charging
-，已从程序坞移除	, removed from the Dock
-：{}	: {}
 监控大屏	Dashboard screen
 无法在端口 {} 上监听	Cannot listen on port {}
 启用监控大屏	Enable dashboard screen
@@ -1254,93 +1112,5 @@ Swift 包缓存	Swift Package Cache
 未开启	Off
 服务运行中 · 端口 {}	Running · port {}
 端口 {} 启动失败	Failed to start on port {}
- · 另有 {} 需手动处理	 · {} more to handle yourself
-Docker Desktop、OrbStack、Colima、Podman 的虚拟磁盘，所有镜像、容器和数据卷都在里面	Virtual disks of Docker Desktop, OrbStack, Colima and Podman, holding every image, container and volume
-Docker 虚拟磁盘	Docker Disks
-Gradle 缓存	Gradle Caches
-Hugging Face、LM Studio 与 PyTorch 下载的模型，按模型分条，删除后需要重新下载	Models downloaded by Hugging Face, LM Studio and PyTorch, one row per model. They have to be downloaded again after removal
-Ollama 下载的本地模型，按模型列出	Local models downloaded by Ollama, listed per model
-Ollama 模型	Ollama Models
-Ollama 的模型文件彼此共用，直接删除文件会损坏它的索引。请在终端用 ollama list 查看、用 ollama rm 加模型名删除不用的模型。	Ollama models share files, so deleting them directly breaks its index. In Terminal, run ollama list to see them and ollama rm followed by a model name to remove one.
-UTM、Parallels、VMware Fusion、VirtualBox、Tart 的虚拟机	Virtual machines from UTM, Parallels, VMware Fusion, VirtualBox and Tart
-iPhone / iPad 备份	iPhone / iPad Backups
-macOS 安装器	macOS Installers
-pip、uv、ruff、mypy 的缓存与 pyenv 的下载缓存；虚拟环境和已安装的版本不动	Caches of pip, uv, ruff and mypy, plus pyenv downloads; virtual environments and installed versions are kept
-pnpm / bun 包缓存	pnpm / bun Package Caches
-过期的临时文件	Old Temporary Files
-各应用放在用户临时目录里、3 天以上没有改动的文件。正在运行的应用的条目和系统进程的条目不动	Files apps left in your temporary folder that have not changed for 3 days or more. Items of running apps and of system processes are left alone
-临时目录 › {}	Temporary folder › {}
-Maven 本地仓库	Maven Local Repository
-~/.m2/repository 里下载的依赖，下次构建时重新下载；settings.xml 不动	Dependencies downloaded to ~/.m2/repository, downloaded again on the next build. settings.xml is kept
-Go 模块缓存	Go Module Cache
-~/go/pkg/mod 里下载的 Go 模块	Go modules downloaded to ~/go/pkg/mod
-Go 把模块缓存设成只读，直接删除会失败或只删掉一部分。请在终端运行 go clean -modcache，下次构建时会重新下载。	Go makes its module cache read-only, so deleting the files fails or removes only part of them. Run go clean -modcache in Terminal; modules are downloaded again on the next build.
-Android 模拟器与系统镜像	Android Emulators and System Images
-Android 模拟器（AVD）的数据，以及 SDK 里下载的模拟器系统镜像	Data of Android emulators (AVDs) and the emulator system images downloaded into the SDK
-模拟器请在 Android Studio 的 Device Manager 里删除，系统镜像请在 SDK Manager 里取消勾选后应用。直接删除文件会让 Android Studio 的记录对不上。	Delete emulators in Android Studio's Device Manager, and remove system images by unchecking them in the SDK Manager and applying. Deleting the files directly leaves Android Studio's records out of step.
-模拟器 › {}	Emulator › {}
-系统镜像 › {}	System image › {}
-系统数据	System Data
-Application Support、沙盒容器和共享容器里超过 200 MB 的目录，按所属应用列出	Folders over 200 MB in Application Support, sandbox containers and group containers, listed by the app they belong to
-这里是各应用自己的数据，可能有聊天记录、项目和登录状态，OpenStats 不会删除。还在用的应用请在应用里清理；标着“没找到对应的应用”的，确认不再需要后，可以在访达里移到废纸篓。	This is each app's own data and may hold chat history, projects and sign-ins, so OpenStats does not delete it. For apps you still use, clean up inside the app. Folders marked "no matching app found" can be moved to the Trash in Finder once you are sure they are not needed.
-其他大目录	Other Large Folders
-资源库、家目录里的隐藏目录和“共享”文件夹中，超过 500 MB、上面没有归类的目录	Folders over 500 MB in Library, hidden folders in your home folder and the Shared folder that none of the categories above explain
-这些目录不在上面的任何一类里，OpenStats 不会删除它们。点名字可以在访达中查看；确定不再需要时，请用对应的工具或手动移到废纸篓。	These folders are not in any category above, and OpenStats does not delete them. Click a name to show it in Finder. Once you are sure one is not needed, remove it with the tool that made it or move it to the Trash yourself.
-Spotlight 等系统索引	Spotlight and other system indexes
-模拟器设备的数据	Simulator device data
-模拟器系统版本	Simulator runtimes
-Xcode 用户数据与预览	Xcode user data and previews
-Xcode 设备调试镜像	Xcode developer disk images
-Rust 工具链（rustup）	Rust toolchains (rustup)
-Rust 包与工具（cargo）	Rust packages and tools (cargo)
-Node.js 版本（nvm）	Node.js versions (nvm)
-Python 版本（pyenv）	Python versions (pyenv)
-Ruby 版本（rbenv）	Ruby versions (rbenv)
-Java 等工具版本（SDKMAN）	Java and other SDKs (SDKMAN)
-Conda 环境	Conda environments
-VS Code 扩展	VS Code extensions
-Cursor 扩展	Cursor extensions
-Docker 配置与插件	Docker settings and plugins
-~/.local（pipx、uv 等装的工具）	~/.local (tools installed by pipx, uv and others)
-Deno 缓存	Deno cache
-Android NDK	Android NDK
-Android 模拟器程序	Android emulator
-Go 模块与工具（~/go）	Go modules and tools (~/go)
-共享 › {}	Shared › {}
-共享容器	Group container
-没找到对应的应用	no matching app found
-pnpm 的包仓库与 bun 的下载缓存，下次安装依赖时重新下载	The pnpm store and bun download cache, downloaded again on the next install
-{} 等 {} 个文件	{1} and others ({2} files)
-{} 项 · 需手动处理	{} items · Handle yourself
-~/.gradle/caches 与下载的 Gradle 发行版，下次构建时重新下载	~/.gradle/caches and downloaded Gradle distributions, downloaded again on the next build
-上次使用 {}	Last used {}
-不可用的模拟器	Unavailable Simulators
-不要直接删除这些文件，否则所有镜像、容器和数据卷都会丢失。请在 Docker Desktop 或 OrbStack 的设置里清理，或在终端运行 docker system prune 删除停止的容器和不再使用的镜像。	Do not delete these files directly, or every image, container and volume is lost. Clean up in Docker Desktop or OrbStack settings, or run docker system prune in Terminal to remove stopped containers and unused images.
-从未使用	Never used
-只显示占用，需要你自己处理	Shown for reference only; handle it yourself
-在 Xcode 设置的“组件”里删除不需要的版本（旧版 Xcode 里叫“平台”）。	Remove versions you don't need under Components in Xcode Settings (called Platforms in older Xcode).
-在“邮件”里打开过的附件会另存一份副本，原件仍在邮件里	Attachments opened in Mail are saved as a copy; the originals stay in your mail
-在终端运行 xcrun simctl delete unavailable，会一次删掉所有不可用的模拟器。	Run xcrun simctl delete unavailable in Terminal to remove every unavailable simulator at once.
-大件数据	Large Data
-对应的系统版本已经删掉，这些模拟器打不开了，数据还占着空间	Their runtime has been removed, so these simulators can no longer open, but their data still takes up space
-已下载的模拟器系统（运行时），没有任何模拟器在用，每个 5–10 GB	Downloaded simulator runtimes that no simulator uses, 5–10 GB each
-已选 {}/{} 项	{}/{} selected
-应用程序文件夹里只允许清理 macOS 安装器	Only macOS installers can be cleaned from the Applications folder
-应用程序文件夹里的“安装 macOS”应用，每个 12–15 GB，需要时可以从 App Store 重新下载	"Install macOS" apps in the Applications folder, 12–15 GB each; download them again from the App Store when needed
-数据集 {}	Dataset {}
-显示全部 {} 项	Show all {} items
-本地 AI 模型	Local AI Models
-查看包含的项目和处理办法	Show items and how to handle them
-查看并挑选包含的项目	Show and choose items
-没有发现	None found
-没有模拟器在用的系统版本	Unused Simulator Runtimes
-虚拟机	Virtual Machines
-虚拟机里是完整的系统和你的数据。请在对应的虚拟机软件里删除不再需要的虚拟机，它的快照和配置会一起清掉。	A virtual machine holds a whole system and your data. Delete ones you no longer need in their own app, so their snapshots and settings go too.
-设备系统更新包	Device Software Updates
-访达为 iPhone、iPad 下载的 .ipsw 系统文件，更新或恢复设备时会重新下载	.ipsw system files Finder downloaded for iPhone and iPad, downloaded again when updating or restoring a device
-访达备份到这台 Mac 的设备数据，每个可能有几十 GB。删除后不能再用它恢复设备	Device backups Finder saved on this Mac, often tens of GB each. Once removed, a device can no longer be restored from them
-邮件	Mail
-邮件附件副本	Mail Attachment Copies
-部分项目需要“完全磁盘访问权限”才能扫描（Safari 缓存、废纸篓、设备备份、邮件附件、Docker 磁盘、应用容器）。	Some items need Full Disk Access to scan (Safari caches, Trash, device backups, Mail attachments, Docker disks, app containers).
 """#
 }

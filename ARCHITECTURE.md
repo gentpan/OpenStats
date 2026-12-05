@@ -15,9 +15,9 @@ hosting SwiftUI, no third-party dependencies. The Xcode project is generated fro
 - `Packages/OpenStatsKit/Sources/Metrics` — one sampler per metric and `MetricsHub`; power and CPU
   frequency (`PowerSampler`), disk activity and NVMe SMART (`DiskSamplers`), Bluetooth battery,
   the SQLite history store.
-- `Packages/OpenStatsKit/Sources/Cleaner` — cleanup rules, `SafetyGuard`, `CleanEngine`, the single
-  deletion funnel (`Deletion/`: `PathPolicy`, `FileIdentity`, `DeletionService`), the app uninstaller's
-  leftover search with its diagnostics, and the launchd startup-item list.
+- `Packages/OpenStatsKit/Sources/Cleaner` — disk tools (`DiskTools.swift`), the single deletion funnel
+  (`Deletion/`: `PathPolicy`, `FileIdentity`, `DeletionService`, `CleanLog`) and the launchd
+  startup-item list.
 - `Packages/OpenStatsKit/Sources/Updates` — the update manifest and the download → verify →
   replace → relaunch steps.
 - `Packages/OpenStatsKit/Sources/HelperShared` — the XPC protocol and maintenance commands
@@ -26,7 +26,7 @@ hosting SwiftUI, no third-party dependencies. The Xcode project is generated fro
   token store; `server/sync` is the Go service it talks to.
 - `Packages/OpenStatsKit/Sources/OpenStatsUI` — design tokens, panel pages, settings,
   menu-bar renderer, app controller, snapshot renderer.
-- `Packages/OpenStatsKit/Tests` — metrics, SMC decoding, cleanup safety, updates, UI logic and
+- `Packages/OpenStatsKit/Tests` — metrics, SMC decoding, deletion safety, updates, UI logic and
   localization.
 
 ## Build
@@ -104,12 +104,10 @@ set to manual is left alone, so other fan tools are not overridden. The app keep
 open only while the helper holds state for it (manual fans, lid-closed mode) and otherwise closes it
 10 s after the last call (protocol 5 and later), so the helper exits after its 30 s idle timeout.
 
-## Cleanup and uninstall
+## Deletion
 
-### One deletion funnel
-
-All user-data deletion goes through `DeletionService` (`Cleaner/Deletion`): the cleaner, the app
-uninstaller and the large-file "move to Trash" action. A static audit test
+All user-data deletion goes through `DeletionService` (`Cleaner/Deletion`); today that is the
+large-file "move to Trash" action on the disk page. A static audit test
 (`DeletionAuditTests`) fails when any other source file calls `removeItem`, `trashItem`,
 `unlink`, `removefile` or `recycle` without a same-line `// SAFE: <reason>` (own temp files and
 the like). An item is checked in a fixed order, and preview (`plan`) and execution (`execute`)
@@ -125,7 +123,7 @@ call the same `evaluate`, so a preview never promises something execution would 
    inside the home folder, `/Applications` and the per-user cache area (`/var/folders`), so
    system-level locations (`/Library`, `/Users/Shared`, …) are refused here even if a caller's
    scope would allow them.
-2. The caller's own scope — `SafetyGuard` for cleanup rules, the scan's candidate list for uninstall.
+2. The caller's own scope — for large files, the folders the space scan is allowed to offer.
    A path that no longer exists is reported as missing before this check.
 3. The item is still the object that was scanned (`FileIdentity`: the parent folder, the type, and
    for directories the inode). A regular file's own inode may change, because preference writes and
@@ -146,67 +144,6 @@ silent fallback to permanent deletion. The Trash location is written to the log.
 may be deleted outright; everything else goes to the Trash. Every decision, including skips and the
 reason code, is appended to `~/Library/Logs/OpenStats/cleanup.log` as one JSON line (control
 characters in file names are escaped, so a name cannot forge a record).
-
-### Cleanup rules
-
-Every rule lists candidate items. Under `Application Support`, only folders named like caches
-(`Code Cache`, `GPUCache`, …) are allowed; any path component matching a protected keyword
-(keychains, password managers, VPNs, cookies, history, …) is rejected; browser rules are blocked
-while the browser runs.
-
-The `apps` category covers Electron / Chromium apps. A folder under `Application Support` is only
-considered when it contains a Chromium marker (`Code Cache`, `GPUCache`, `DawnCache`, …); the marker
-directories are then listed together with the companions that only exist beside them (`Cache`,
-`CachedData`, `Service Worker/CacheStorage`), and one item is produced per app and cache folder
-(`CleanItem.title`, e.g. `Slack › Cache`). Browsers' own profile folders are excluded from this rule.
-Developer-tool rules (Xcode, frontend/Python/Cargo/Swift caches) are `selectedByDefault: false`; a few
-exact `~/.cache` subfolders are allow-listed by name (`SafetyGuard.allowedItems`) instead of opening the
-whole directory, and every component is still checked against the protected keywords.
-
-Running-app checks use bundle ids first and then names (`DeletionRequest.guardNames`, matched
-case-insensitively against localized name, bundle file name and executable name), because a cache
-folder named `Slack` carries no bundle id. When the system returns an empty running-app list the
-check fails closed (`RunningApps.unknown`).
-
-The `large` category (`RuleCatalog+LargeData.swift`) holds the big pieces of "System Data". Rules
-that can be cleaned (device backups, `.ipsw` updates, macOS installers, Hugging Face / LM Studio
-models, Mail attachment copies) are opt-in and use `.trash`. macOS installers are the only items
-outside the home folder: `SafetyGuard` accepts a direct child of `/Applications` only when its name
-starts with `Install macOS` and its bundle id with `com.apple.InstallAssistant`, and the request
-uses `/Applications` as its base and the interactive trasher (they are usually owned by root).
-`SafetyGuard` picks the longest matching allowed root, so `Application Support/MobileSync/Backup`
-does not widen the cache-only rule for the rest of `Application Support`.
-
-Manual rules (`CleanRule(manual:)`, `RuleScan.isCleanable == false`) only measure: Ollama models
-(sizes from their manifests), Docker / Colima / OrbStack / Podman disks, virtual machines, and
-simulator devices and runtimes from `simctl` (run from the selected Xcode, never through `xcrun`,
-which would prompt to install the developer tools). They never reach `DeletionService`, even when
-selected. Rules that read other apps' containers set `requiresFullDiskAccess`; without Full Disk
-Access (`FullDiskAccess.isGranted()`, an `open` of `TCC.db` that fails silently) they are reported
-as blocked instead of touching the container and triggering a consent prompt. The yarn global cache
-is left out on purpose: Yarn PnP projects read packages straight from it.
-
-Selection is per rule plus a set of excluded items (`CleanEngine.clean(excluded:)`), so a single
-backup or model can be kept while the rest of its rule is cleaned.
-
-### Uninstaller
-
-`AppUninstaller.scan` returns evidence-bearing leftovers: each item records why it was claimed
-(`AppLeftover.Evidence`: bundle id, embedded component, app group from the code signature, container
-metadata, name, vendor folder, launch item or native-messaging manifest that points into the app,
-crash report, known path). Shared and name-only matches are not preselected. Matching is by
-bundle-id boundary (`com.foo` never claims `com.foobar`); a name that extends another installed
-app's bundle id (`com.google.Chrome.canary` while uninstalling `com.google.Chrome`) is that app's data
-and is left out, with the reason in the diagnostics. App-group names compare case-insensitively.
-Beyond `~/Library`, it previews **system-level** leftovers (`/Library` data and caches, launch
-daemons, privileged helpers, receipts, `/Users/Shared`) — read-only, marked `location: .system`,
-never preselected and rejected by the uninstall scope, so they cannot reach the funnel.
-
-`AppScanDiagnostics` records what the scan read (per library folder: listed N, missing, denied,
-behind a symlink) and every candidate that matched by name but was dropped, with the reason. A
-folder the system refuses to list is reported as unreadable instead of silently treated as absent.
-The uninstall page shows a banner with a "Copy Diagnostics" button when only the app was found or
-some candidates were skipped.
 
 ## Disk tools
 

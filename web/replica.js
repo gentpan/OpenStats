@@ -35,7 +35,6 @@
     keepAwake: false, awakeDur: 0, awakeEnd: null, awakeMode: "display",
     sharePerCore: false, cpuSpan: 60,
     style: read("os-style", "stacked"),
-    cleaned: false, confirming: false,
   };
   const FAN_MAX = [5349, 5777];
   const BATTERY_DAY = fill(96, (_, i) => clamp(0.35 + i / 70, 0, 1)).map((v, i) => (i > 80 ? 1 : v));
@@ -162,10 +161,8 @@
     window: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>',
     gear: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4M12.6 12.6l-1.4-1.4M4.8 4.8 3.4 3.4"/></svg>',
     cup: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 6h9v3.5a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 9.5z"/><path d="M11.5 7h1a1.5 1.5 0 0 1 0 3h-1M5 1.8v2M8 1.8v2"/></svg>',
-    sparkle: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 9.3 6.7 14.5 8 9.3 9.3 8 14.5 6.7 9.3 1.5 8l5.2-1.3z"/></svg>',
     camera: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="4" width="9.5" height="8" rx="1.5"/><path d="m11 7 3.5-2v6L11 9"/></svg>',
     mic: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>',
-    history: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v2.2h2.2M8 5v3l2 1.5"/></svg>',
     bars: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="7" width="3" height="7" rx="1"/><rect x="6.5" y="4" width="3" height="10" rx="1"/><rect x="11" y="2" width="3" height="12" rx="1"/></svg>',
     info: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4M8 4.8v.1" stroke-linecap="round"/></svg>',
     chevron: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 3.8 2.5 2.5 2.5-2.5"/></svg>',
@@ -353,10 +350,7 @@
     return `<div class="oc"><div class="tools">
       <div class="tools__row">${I.camera}${I.mic}<span class="tools__media">未在使用</span>
         <button class="tool-btn" type="button" data-action="ka" data-panel="${id}" aria-expanded="${!!p.kaOpen}" aria-pressed="${S.keepAwake}">${I.cup}防休眠</button>
-        <button class="tool-btn" type="button" data-action="go-clean">${I.sparkle}清理</button></div>
-      <div class="tools__sep"></div>
-      <div class="tools__label">${I.history}清理记录</div>
-      <div class="tools__stats"><div><b>${u("6.8 GB")}</b><span>已清理</span></div><div><b>12</b><span>已卸载</span></div><div><b>31</b><span>已优化</span></div></div>
+</div>
     </div></div>`;
   }
 
@@ -614,32 +608,6 @@
       <div class="osp-body" style="overflow:visible">${keepAwakeMenu(true)}</div>`;
   }
 
-  // ── 清理演示 ──────────────────────────────────────────────
-  const RULES = [
-    { id: "caches", cat: "系统", title: "应用缓存", detail: "10 项 · 8 项使用中", size: 3.5e9, on: true },
-    { id: "logs", cat: "系统", title: "应用日志与崩溃报告", detail: "10 项", size: 1.9e7, on: true },
-    { id: "safari", cat: "浏览器", title: "Safari 缓存", detail: "1 项", size: 812e6, on: true },
-    { id: "chrome", cat: "浏览器", title: "Chrome 缓存", detail: "Chrome 正在运行，已跳过", size: 0, blocked: true },
-    { id: "derived", cat: "开发者", title: "Xcode 编译缓存", detail: "6 项", size: 6.2e9, on: true },
-    { id: "npm", cat: "开发者", title: "npm 缓存", detail: "1 项", size: 11.8e9, on: false },
-  ];
-  const cleanEl = $("#cleanDemo");
-  function renderClean() {
-    if (!cleanEl) return;
-    cleanEl.className = "demo-card demo-card--wide os os-panel os-panel--card";
-    const selected = RULES.filter((r) => r.on && !r.blocked);
-    const total = selected.reduce((a, r) => a + r.size, 0);
-    const groups = [...new Set(RULES.map((r) => r.cat))].map((cat) => `<div class="clean__group"><div class="clean__cat">${cat}</div>${RULES.filter((r) => r.cat === cat).map((r) => `
-      <div class="clean__row"><button class="check" type="button" role="checkbox" data-rule="${r.id}" aria-checked="${r.on && !r.blocked}" ${r.blocked || S.cleaned ? "disabled" : ""} aria-label="${r.title}"></button>
-        <span>${r.title}<small class="${r.blocked ? "c-warning" : ""}">${S.cleaned && r.on ? "已清理" : r.detail}</small></span><span class="size">${r.blocked || (S.cleaned && r.on) ? "" : bytes(r.size, true)}</span></div>`).join("")}</div>`).join("");
-    let action;
-    if (S.cleaned) action = `<div class="note note--success">已释放 ${bytes(total, true)}（网页演示，没有删除任何文件）</div><div class="actions"><button class="btn" type="button" data-action="rescan">重新扫描</button></div>`;
-    else if (S.confirming) action = `<div class="note">将清理 ${selected.length} 类项目，共 ${bytes(total, true)}。缓存与日志直接删除，下载内容移到废纸篓。</div>
-      <div class="actions"><button class="btn" type="button" data-action="cancel">取消</button><button class="btn btn--primary" type="button" data-action="confirm">确认清理</button></div>`;
-    else action = `<div class="actions"><button class="btn" type="button" data-action="rescan">重新扫描</button><button class="btn btn--primary" type="button" data-action="clean" ${total ? "" : "disabled"}>清理所选 ${bytes(total, true)}</button></div>`;
-    cleanEl.innerHTML = `<div class="clean"><div class="clean__top"><b>${u(bytes(S.cleaned ? 0 : total, true))}</b><span>可清理 · 扫描于刚刚</span></div>${groups}${action}</div>`;
-  }
-
   // ── 事件 ──────────────────────────────────────────────────
   function closeMenus() {
     [...Object.values(PANELS), FAN_DEMO].forEach((p) => { p.fanOpen = false; p.kaOpen = false; });
@@ -688,11 +656,6 @@
       renderStylePicker(); renderStylePreview(); renderMenubar(); placeHero();
       return;
     }
-    if (t.dataset.rule) {
-      const rule = RULES.find((r) => r.id === t.dataset.rule);
-      if (rule && !rule.blocked) { rule.on = !rule.on; S.confirming = false; renderClean(); }
-      return;
-    }
 
     switch (t.dataset.action) {
       case "fan-menu": { const open = !p.fanOpen; closeMenus(); p.fanOpen = open; renderAll(); if (panelId === "fan") renderFanDemo(); break; }
@@ -701,11 +664,6 @@
       case "awake-toggle": S.keepAwake = !S.keepAwake; S.awakeDur = 0; S.awakeEnd = null; renderAll(); break;
       case "go-cards": location.hash = "#cards"; break;
       case "go-styles": location.hash = "#styles"; break;
-      case "go-clean": location.hash = "#cleanup"; break;
-      case "clean": S.confirming = true; renderClean(); break;
-      case "cancel": S.confirming = false; renderClean(); break;
-      case "confirm": S.confirming = false; S.cleaned = true; renderClean(); break;
-      case "rescan": S.cleaned = false; S.confirming = false; renderClean(); break;
       default: break;
     }
   });
@@ -737,7 +695,6 @@
   // ── 启动 ──────────────────────────────────────────────────
   renderCardList();
   renderStylePicker();
-  renderClean();
   renderFanDemo();
   Object.keys(PANELS).forEach(renderPanel);
   renderAll();

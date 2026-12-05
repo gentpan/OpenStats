@@ -782,7 +782,7 @@ struct AboutSettings: View {
                 }
             }
             GroupRow {
-                Text(tr("轻量的 macOS 菜单栏系统监控：CPU、GPU、内存、网络、温度、风扇、防休眠与清理。"))
+                Text(tr("轻量的 macOS 菜单栏系统监控：CPU、GPU、内存、网络、温度、风扇与防休眠。"))
                     .dsFont(.sm)
                     .foregroundStyle(DS.Palette.textSecondary)
             }

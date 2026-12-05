@@ -18,7 +18,7 @@ enum Log {
     static let sync = Logger(subsystem: subsystem, category: "sync")
 }
 
-/// 导出诊断信息：版本与系统、辅助工具状态、主要设置、最近 3 天的运行日志、清理记录与崩溃报告，打成一个 zip。
+/// 导出诊断信息：版本与系统、辅助工具状态、主要设置、最近 3 天的运行日志、删除记录与崩溃报告，打成一个 zip。
 /// 不包含序列号、IP 地址与硬件地址。
 @MainActor
 @Observable

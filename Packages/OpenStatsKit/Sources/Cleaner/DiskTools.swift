@@ -334,7 +334,7 @@ public enum SpaceScanner {
         let url = file.url
         let scanned = file.modified
         let service = DeletionService(home: home.path, scope: { candidate in
-            guard canTrash(candidate, home: home) else { throw SafetyError.outsideAllowedRoots }
+            guard canTrash(candidate, home: home) else { throw PathPolicyError.outsideBase }
             // 扫描之后文件被改过（或换成了别的文件），说明列表已经过期
             if let scanned {
                 // 直接读目录项：URL 的资源值有缓存，扫描时取过的值会原样返回

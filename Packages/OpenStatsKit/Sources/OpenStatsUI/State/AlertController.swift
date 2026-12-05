@@ -232,7 +232,7 @@ public final class AlertController: NSObject {
         if enabled.contains(.diskSpace), let disk = DiskSampler.sample() {
             let low = disk.total > 0 && (Double(disk.available) / Double(disk.total) < 0.1 || disk.available < 10_000_000_000)
             fireIfNeeded(.diskSpace, isActive: low, now: now,
-                         body: tr("“\(disk.volumeName)”只剩 \(Format.bytes(disk.available, base: .decimal)) 可用。可以用 OpenStats 的清理功能释放缓存。"))
+                         body: tr("“\(disk.volumeName)”只剩 \(Format.bytes(disk.available, base: .decimal)) 可用。"))
         }
         // 系统的最大容量可能要当场读，放到主线程外，免得启动时按估算值误报
         if enabled.contains(.batteryHealth),

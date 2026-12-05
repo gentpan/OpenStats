@@ -313,7 +313,7 @@ private func isolatedDefaults() -> UserDefaults {
 
         let document = source.exportDocument()
         let target = AppSettings(defaults: isolatedDefaults())
-        target.panelTab = .cleaner
+        target.panelTab = .startupItems
         target.apply(document)
 
         #expect(target.menuBarItems == [.gpu, .temperature])
@@ -327,7 +327,7 @@ private func isolatedDefaults() -> UserDefaults {
         #expect(target.alertCPULoad == 90)
         #expect(target.hotKeys[.showProcesses]?.keyCode == 35)
         // 当前页签属于本机状态，不随文档走
-        #expect(target.panelTab == .cleaner)
+        #expect(target.panelTab == .startupItems)
         #expect(target.exportDocument() == document)
     }
 

@@ -59,8 +59,6 @@ public struct MainWindowView: View {
 
     /// 需要等待、期间不宜继续操作的任务
     private var busyMessage: String? {
-        if model.cleaner.phase == .cleaning { return tr("正在清理…") }
-        if model.uninstaller.isRemoving { return tr("正在移除…") }
         if model.diagnostics.phase == .collecting { return tr("正在导出诊断信息…") }
         if model.maintenance.isApplyingDNS { return tr("正在修改 DNS…") }
         return nil
@@ -86,8 +84,6 @@ public struct MainWindowView: View {
             case .remote: RemotePage()
             case .processes: ProcessesPage()
             case .keepAwake: KeepAwakePage()
-            case .cleaner: CleanerPage()
-            case .uninstaller: UninstallerPage()
             case .startupItems: StartupItemsPage()
             case .settingsGeneral: SettingsTabPage { GeneralSettings() }
             case .settingsMenuBar: SettingsTabPage { MenuBarSettings() }

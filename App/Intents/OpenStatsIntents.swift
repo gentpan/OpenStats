@@ -187,7 +187,7 @@ struct SetFanModeIntent: AppIntent {
 
 /// 原始值与 PanelTab 一致
 enum PageOption: String, AppEnum {
-    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, processes, keepAwake, cleaner, uninstaller, startupItems
+    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, processes, keepAwake, startupItems
     case settingsGeneral
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "页面"
@@ -204,8 +204,6 @@ enum PageOption: String, AppEnum {
         .battery: "电池",
         .processes: "进程",
         .keepAwake: "防休眠",
-        .cleaner: "清理",
-        .uninstaller: "卸载应用",
         .startupItems: "启动项",
         .settingsGeneral: "设置",
     ]

@@ -538,14 +538,11 @@ extension MeterCell where Accessory == EmptyView {
     }
 }
 
-/// 常用工具：摄像头与麦克风占用、清理入口，以及累计清理记录（防休眠在面板底部的快捷开关里）
+/// 常用工具：摄像头与麦克风占用（防休眠在面板底部的快捷开关里）
 private struct ToolsCard: View {
-    @Environment(AppModel.self) private var model
     @State private var media = MediaUsage()
 
     var body: some View {
-        let tally = model.cleanupTally
-
         Card(padding: DS.Space.s3, spacing: DS.Space.s3) {
             HStack(spacing: DS.Space.s2) {
                 Image(systemName: media.camera ? "video.fill" : "video")
@@ -558,26 +555,9 @@ private struct ToolsCard: View {
                     .dsFont(.xs, weight: .medium)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .lineLimit(1)
-                Spacer(minLength: DS.Space.s2)
-                ToolButton(icon: "sparkles", title: tr("清理"), isOn: false) {
-                    model.openMainWindow(.cleaner)
-                }
+                Spacer(minLength: 0)
             }
             .dsFont(.sm, weight: .medium)
-
-            HairlineDivider()
-
-            HStack(spacing: DS.Space.s1) {
-                Image(systemName: "clock.arrow.circlepath").dsFont(.xs, weight: .semibold)
-                Text(tr("清理记录")).dsFont(.xs, weight: .semibold)
-            }
-            .foregroundStyle(DS.Palette.textSecondary)
-
-            HStack(alignment: .top, spacing: DS.Space.s3) {
-                stat(Format.bytes(tally.freedBytes, base: .decimal), label: tr("已清理"))
-                stat("\(tally.uninstalledApps)", label: tr("已卸载"))
-                stat("\(tally.optimizations)", label: tr("已优化"))
-            }
         }
         .task {
             // 读设备状态很快，面板打开期间每 2 秒刷新一次
@@ -595,19 +575,6 @@ private struct ToolsCard: View {
         case (false, true): tr("麦克风使用中")
         case (false, false): tr("未在使用")
         }
-    }
-
-    private func stat(_ value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s1 / 2) {
-            Text(verbatim: value)
-                .dsFont(.lg)
-                .monospacedDigit()
-                .foregroundStyle(DS.Palette.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(label).dsFont(.xs).foregroundStyle(DS.Palette.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -681,26 +648,5 @@ struct KeepAwakeQuickMenu: View {
         .padding(DS.Space.s3)
         .frame(width: DS.Size.sidebarWidth + DS.Space.s6)
         .environment(\.isCompactText, true)
-    }
-}
-
-/// 工具卡片里的文字按钮：图标加名称，开启时用品牌色
-private struct ToolButton: View {
-    let icon: String
-    let title: String
-    let isOn: Bool
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .dsFont(.xs, weight: .semibold)
-                .foregroundStyle(isOn || hovering ? DS.Palette.primary : DS.Palette.textSecondary)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

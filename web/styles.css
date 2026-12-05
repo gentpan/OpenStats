@@ -381,8 +381,6 @@ span.dock__art::after { content: ""; position: absolute; inset: 0; background-po
 }
 .dock__art--fan { background: linear-gradient(160deg, #38bdf8, #1d4ed8); }
 .dock__art--fan::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.2'%3E%3Ccircle cx='8' cy='8' r='1.5'/%3E%3Cpath d='M8 6.5C8 3 9.5 1.8 11 2.6s1 3.4-3 3.9M9.5 8c3.5 0 4.7 1.5 3.9 3s-3.4 1-3.9-3M8 9.5c0 3.5-1.5 4.7-3 3.9s-1-3.4 3-3.9M6.5 8C3 8 1.8 6.5 2.6 5s3.4-1 3.9 3'/%3E%3C/svg%3E"); }
-.dock__art--clean { background: linear-gradient(160deg, #4ade80, #0d9488); }
-.dock__art--clean::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M8 1.5 9.3 6.7 14.5 8 9.3 9.3 8 14.5 6.7 9.3 1.5 8l5.2-1.3z'/%3E%3C/svg%3E"); }
 .dock__art--terminal { background: linear-gradient(160deg, #3f3f46, #111114); }
 .dock__art--terminal::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 4 4-4 4M12 16h7'/%3E%3C/svg%3E"); }
 .dock__art--download { background: linear-gradient(160deg, #93c5fd, #2563eb); }

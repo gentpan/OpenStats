@@ -63,7 +63,7 @@ struct DeletionServiceTests {
         let busy = try sandbox.file("Library/Caches/com.example.busy")
 
         let service = service(sandbox, running: .known(["com.example.busy"]), scope: { url in
-            if url.lastPathComponent == "keep" { throw SafetyError.protectedName("keep") }
+            if url.lastPathComponent == "keep" { throw PathPolicyError.critical("keep") }
         })
         var busyRequest = request(busy, in: sandbox)
         busyRequest.checksOwnerApp = true
@@ -78,7 +78,7 @@ struct DeletionServiceTests {
         #expect(executed.map(\.request.url) == preview.map(\.request.url))
         #expect(!sandbox.exists(removable))
         #expect(sandbox.exists(outOfScope) && sandbox.exists(busy))
-        #expect(executed[1].outcome == .blocked(.scope(String(describing: SafetyError.protectedName("keep")))))
+        #expect(executed[1].outcome == .blocked(.scope(String(describing: PathPolicyError.critical("keep")))))
         #expect(executed[2].outcome == .blocked(.appRunning("com.example.busy")))
     }
 
@@ -174,7 +174,7 @@ struct DeletionServiceTests {
         let sandbox = try Sandbox()
         defer { sandbox.cleanUp() }
         let gone = sandbox.root.appendingPathComponent("Library/Caches/gone")
-        let strict = service(sandbox, scope: { _ in throw SafetyError.outsideAllowedRoots })
+        let strict = service(sandbox, scope: { _ in throw PathPolicyError.outsideBase })
 
         let results = await strict.execute([DeletionRequest(url: gone, mode: .permanent, base: sandbox.root, label: "test")])
         #expect(results.first?.outcome == .blocked(.missing))

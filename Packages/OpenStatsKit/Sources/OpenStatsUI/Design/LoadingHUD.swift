@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - 全局加载
 
-/// 需要等待、期间不宜继续操作的任务（清理、卸载、导出诊断、修改 DNS）：
+/// 需要等待、期间不宜继续操作的任务（导出诊断、修改 DNS）：
 /// 整个窗口压暗，中间浮一块加载框，写明正在做什么；任务结束自动消失
 struct LoadingHUD: View {
     let message: String

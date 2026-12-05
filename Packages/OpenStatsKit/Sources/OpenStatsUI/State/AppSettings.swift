@@ -314,13 +314,13 @@ public enum AppearanceMode: String, CaseIterable, Identifiable, Sendable {
 
 /// 主窗口侧边栏的页面
 public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
-    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, remote, processes, keepAwake, cleaner, uninstaller, startupItems
+    case overview, system, history, cpu, gpu, memory, disk, network, thermal, battery, remote, processes, keepAwake, startupItems
     case settingsGeneral, settingsMenuBar, settingsDashboard, settingsNotifications, settingsAccount, settingsAbout
 
     public var id: String { rawValue }
 
     static let monitors: [PanelTab] = [.overview, .system, .history, .cpu, .gpu, .memory, .disk, .network, .thermal, .battery, .remote]
-    static let tools: [PanelTab] = [.processes, .startupItems, .keepAwake, .cleaner, .uninstaller]
+    static let tools: [PanelTab] = [.processes, .startupItems, .keepAwake]
     static let settings: [PanelTab] = [.settingsGeneral, .settingsMenuBar, .settingsDashboard, .settingsNotifications, .settingsAccount, .settingsAbout]
 
     var isSettings: Bool { Self.settings.contains(self) }
@@ -343,8 +343,6 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .remote: tr("远程设备")
         case .processes: tr("进程")
         case .keepAwake: tr("防休眠")
-        case .cleaner: tr("清理")
-        case .uninstaller: tr("卸载应用")
         case .startupItems: tr("启动项")
         case .settingsGeneral: tr("通用")
         case .settingsMenuBar: tr("菜单栏")
@@ -370,8 +368,6 @@ public enum PanelTab: String, CaseIterable, Identifiable, Sendable {
         case .remote: "desktopcomputer"
         case .processes: "list.bullet.rectangle"
         case .keepAwake: "cup.and.saucer"
-        case .cleaner: "sparkles"
-        case .uninstaller: "trash"
         case .startupItems: "power"
         case .settingsGeneral: "gearshape"
         case .settingsMenuBar: "menubar.rectangle"

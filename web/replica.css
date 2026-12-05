@@ -245,12 +245,6 @@
   cursor: pointer;
 }
 .tool-btn:hover, .tool-btn[aria-pressed="true"], .tool-btn[aria-expanded="true"] { color: var(--os-primary); }
-.tools__sep { height: 1px; background: var(--os-border); }
-.tools__label { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--os-text-2); }
-.tools__label svg { width: 11px; height: 11px; }
-.tools__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.tools__stats b { display: block; font-size: 16px; font-weight: 400; }
-.tools__stats span { font-size: 11px; color: var(--os-text-2); }
 
 /* 防休眠浮出菜单：两行时长格子，下面切换屏幕是否常亮 */
 .ka {
@@ -452,16 +446,6 @@
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .rest { font-size: 11px; color: var(--os-text-3); height: 18px; display: flex; align-items: center; }
 
-/* ── 清理演示 ── */
-.clean { display: grid; gap: 10px; padding: 14px; }
-.clean__top { display: flex; align-items: baseline; gap: 8px; }
-.clean__top b { font-size: 26px; font-weight: 400; }
-.clean__top span { font-size: 12px; color: var(--os-text-2); }
-.clean__group { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--os-surface); }
-.clean__cat { font-size: 11px; font-weight: 600; color: var(--os-text-2); margin-bottom: 2px; }
-.clean__row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
-.clean__row small { display: block; font-size: 11px; color: var(--os-text-3); }
-.clean__row .size { margin-left: auto; color: var(--os-text-2); }
 .check {
   flex: none;
   width: 15px;
