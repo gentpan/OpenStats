@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 import IOKit.pwr_mgt
 import Localization
 import Metrics
@@ -96,6 +97,12 @@ public final class KeepAwakeController {
     /// 同一时间只向辅助工具下发一个睡眠开关；等待期间的新意图由这次任务继续收敛
     @ObservationIgnored private var lidModeUpdate: Task<String?, Never>?
     @ObservationIgnored private var lidModeNeedsReapply = false
+    /// 辅助工具多久不回复就不再等。它卡住时不能让电量保护一直等下去，之后的电量检查都被跳过
+    @ObservationIgnored var sleepCallTimeout: Swift.Duration = .seconds(15)
+    /// 盖子是否合着；测试里换成桩
+    @ObservationIgnored var isLidClosed: () -> Bool = { SystemPower.isLidClosed() }
+    /// 让系统立即睡眠，失败时返回错误码；测试里换成桩
+    @ObservationIgnored var sleepNow: () -> String? = { SystemPower.sleepNow() }
 
     init(helper: HelperClient, settings: AppSettings) {
         self.settings = settings
@@ -193,14 +200,20 @@ public final class KeepAwakeController {
         guard lidClosedActive, !isPluggedIn, !isLoweringLidMode,
               level * 100 < Double(settings.lidModeBatteryFloor) else { return }
         isLoweringLidMode = true
+        let floor = settings.lidModeBatteryFloor
+        Log.power.notice("电量 \(Int(level * 100), privacy: .public)% 低于合盖运行下限 \(floor, privacy: .public)%，关闭合盖运行")
         Task {
             defer { isLoweringLidMode = false }
             lidClosedRequested = false
             await applyLidMode()
             // 没关成功时 applyLidMode 已经给出错误并安排恢复重试。
-            if !lidClosedActive {
-                show(tr("电量低于 \(settings.lidModeBatteryFloor)%，已关闭合盖运行"), isError: false)
-            }
+            guard !lidClosedActive else { return }
+            show(tr("电量低于 \(floor)%，已关闭合盖运行"), isError: false)
+            // 盖子早就合上了：恢复系统睡眠不会再补一次合盖睡眠，防休眠断言又挡着闲置睡眠，
+            // 电脑会一直醒到电量耗尽。主动让它睡
+            guard isLidClosed() else { return }
+            Log.power.notice("盖子合着，让系统睡眠")
+            if let code = sleepNow() { show(tr("无法让系统睡眠（\(code)）"), isError: true) }
         }
     }
 
@@ -248,7 +261,18 @@ public final class KeepAwakeController {
             let wanted = isActive && lidClosedRequested
             guard wanted != lidClosedActive || lidModeNeedsReapply else { return nil }
             lidModeNeedsReapply = false
-            if let error = await setSleepDisabled(wanted) {
+            Log.power.notice("下发合盖运行：\(wanted ? "关闭系统睡眠" : "恢复系统睡眠", privacy: .public)")
+            let reply = await sendSleepDisabled(wanted)
+            if reply == nil, wanted {
+                // 开启没有回复，可能已经生效：当作已关闭系统睡眠，放弃这次开启，接着恢复
+                show(tr("辅助工具没有回复"), isError: true)
+                lidClosedActive = true
+                lidClosedRequested = false
+                continue
+            }
+            // 恢复没有回复同样按失败处理：保留恢复责任，后面接着重试
+            let error: String? = reply ?? tr("辅助工具没有回复")
+            if let error {
                 show(error, isError: true)
                 if wanted != (isActive && lidClosedRequested) {
                     // 等待期间已改为关闭：失败也不能保证开启没有到达远端，补发恢复。
@@ -265,6 +289,23 @@ public final class KeepAwakeController {
             }
             lidClosedActive = wanted
             // await 期间可能停止、切换开关或重连；按最新意图再看一次。
+        }
+    }
+
+    /// 带超时地调用辅助工具：外层 nil 表示没等到回复，内层是辅助工具给的错误说明
+    private func sendSleepDisabled(_ disabled: Bool) async -> String?? {
+        let call = setSleepDisabled
+        let timeout = sleepCallTimeout
+        let race = SleepCallRace()
+        return await withCheckedContinuation { continuation in
+            race.continuation = continuation
+            race.timer = Task {
+                try? await Task.sleep(for: timeout)
+                guard !Task.isCancelled else { return }
+                Log.power.error("辅助工具 \(timeout, privacy: .public) 内没有回复")
+                race.finish(nil)
+            }
+            Task { race.finish(.some(await call(disabled))) }
         }
     }
 
@@ -304,8 +345,43 @@ public final class KeepAwakeController {
     }
 
     private func show(_ message: String, isError: Bool) {
-        if isError { Log.power.error("\(message, privacy: .public)") } else { Log.power.info("\(message, privacy: .public)") }
+        // notice 以上的日志系统才会存到磁盘，事后导出诊断信息时查得到
+        if isError { Log.power.error("\(message, privacy: .public)") } else { Log.power.notice("\(message, privacy: .public)") }
         notice = message
         noticeIsError = isError
+    }
+}
+
+/// 超时与回复谁先到用谁，另一个忽略
+@MainActor
+private final class SleepCallRace {
+    var continuation: CheckedContinuation<String??, Never>?
+    var timer: Task<Void, Never>?
+
+    func finish(_ value: String??) {
+        timer?.cancel()
+        continuation?.resume(returning: value)
+        continuation = nil
+    }
+}
+
+/// 读盖子状态、让系统睡眠
+enum SystemPower {
+    static func isLidClosed() -> Bool {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard service != 0 else { return false }
+        defer { IOObjectRelease(service) }
+        let value = IORegistryEntryCreateCFProperty(service, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue()
+        return (value as? Bool) ?? false
+    }
+
+    /// 与“苹果菜单 · 睡眠”相同，不受电源断言阻挡；失败时返回错误码
+    static func sleepNow() -> String? {
+        let port = IOPMFindPowerManagement(mach_port_t(MACH_PORT_NULL))
+        guard port != 0 else { return "\(kIOReturnNotFound)" }
+        defer { IOServiceClose(port) }
+        let result = IOPMSleepSystem(port)
+        return result == kIOReturnSuccess ? nil : "\(result)"
     }
 }

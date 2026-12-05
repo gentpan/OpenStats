@@ -538,6 +538,9 @@ struct ProcessRowIDTests {
         let controller = KeepAwakeController(helper: HelperClient(), settings: AppSettings(defaults: isolatedDefaults()))
         let sleepSwitch = SleepSwitch()
         controller.setSleepDisabled = { sleepSwitch.call($0) }
+        // 测试绝不能读真实的盖子状态、让这台 Mac 睡过去
+        controller.isLidClosed = { false }
+        controller.sleepNow = { Issue.record("不应让系统睡眠"); return nil }
         return (controller, sleepSwitch)
     }
 
@@ -731,6 +734,125 @@ struct ProcessRowIDTests {
         // 只关合盖运行，防休眠本身还开着
         #expect(controller.isActive)
         await controller.stop(reason: nil)
+    }
+
+    @Test func lowBatteryPutsAClosedLidMacToSleep() async {
+        // 盖子早就合上：恢复系统睡眠后不会再有合盖事件，断言又挡着闲置睡眠，必须主动睡
+        let (controller, sleepSwitch) = makeController()
+        var sleepRequests = 0
+        controller.isLidClosed = { true }
+        controller.sleepNow = { sleepRequests += 1; return nil }
+        await controller.start()
+        await controller.setLidClosed(true)
+
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { sleepRequests > 0 }
+        #expect(sleepRequests == 1)
+        #expect(sleepSwitch.calls == [true, false])
+        #expect(!controller.lidClosedActive)
+        await controller.stop(reason: nil)
+    }
+
+    @Test func lowBatteryDoesNotSleepWhenTheLidIsOpenOrRestoreFails() async {
+        let (controller, sleepSwitch) = makeController()
+        var sleepRequests = 0
+        controller.sleepNow = { sleepRequests += 1; return nil }
+        controller.restoreRetryDelays = [.seconds(60)]
+        await controller.start()
+        await controller.setLidClosed(true)
+
+        // 盖子开着：只关合盖运行
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { !controller.lidClosedActive }
+        #expect(sleepRequests == 0)
+
+        // 盖子合着但没能恢复系统睡眠：系统睡眠还禁着，不发睡眠请求
+        await controller.setLidClosed(true)
+        controller.isLidClosed = { true }
+        sleepSwitch.failure = "pmset 执行失败"
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { controller.noticeIsError }
+        #expect(controller.lidClosedActive)
+        #expect(sleepRequests == 0)
+        controller.releaseForTermination()
+    }
+
+    @Test func sleepFailureIsShownAsAnError() async {
+        let (controller, _) = makeController()
+        controller.isLidClosed = { true }
+        controller.sleepNow = { "-536870207" }
+        await controller.start()
+        await controller.setLidClosed(true)
+
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { controller.noticeIsError }
+        #expect(controller.notice == "无法让系统睡眠（-536870207）")
+        await controller.stop(reason: nil)
+    }
+
+    @Test func stuckHelperDoesNotBlockBatteryProtection() async {
+        // 辅助工具卡住不回复：降级调用超时后放手，恢复责任还在，之后的电量检查继续执行
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        controller.setSleepDisabled = { await remote.call($0) }
+        controller.sleepCallTimeout = .milliseconds(50)
+        controller.restoreRetryDelays = [.seconds(60)]
+        await controller.start()
+        await controller.setLidClosed(true)
+
+        let stuck = StuckCall()
+        controller.setSleepDisabled = { await stuck.call($0) }
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { controller.noticeIsError }
+        #expect(controller.notice == "辅助工具没有回复")
+        #expect(controller.lidClosedActive)
+
+        // 辅助工具恢复后，下一次电量检查把系统睡眠恢复
+        controller.setSleepDisabled = { await remote.call($0) }
+        await waitUntil { stuck.calls == 1 }
+        controller.evaluateBattery(level: 0.05, isPluggedIn: false)
+        await waitUntil { !controller.lidClosedActive }
+        #expect(!controller.lidClosedActive)
+        #expect(!remote.disabled)
+        stuck.release()
+        await controller.stop(reason: nil)
+    }
+
+    @Test func enableWithoutReplyIsRolledBack() async {
+        // 开启没有回复，可能已经生效：放弃开启并恢复系统睡眠，不能留着没人管的禁止睡眠
+        let (controller, _) = makeController()
+        let remote = RemoteSleepSwitch()
+        let stuck = StuckCall()
+        controller.setSleepDisabled = { disabled in
+            disabled ? await stuck.call(disabled) : await remote.call(disabled)
+        }
+        controller.sleepCallTimeout = .milliseconds(50)
+        await controller.start()
+        await controller.setLidClosed(true)
+
+        #expect(!controller.lidClosedRequested)
+        #expect(!controller.lidClosedActive)
+        #expect(remote.calls == [false])
+        #expect(controller.noticeIsError)
+        stuck.release()
+        await controller.stop(reason: nil)
+    }
+
+    /// 一直不回复的辅助工具调用，测试结束时放掉
+    @MainActor
+    private final class StuckCall {
+        private(set) var calls = 0
+        private var pending: [CheckedContinuation<String?, Never>] = []
+
+        func call(_ disabled: Bool) async -> String? {
+            calls += 1
+            return await withCheckedContinuation { pending.append($0) }
+        }
+
+        func release() {
+            pending.forEach { $0.resume(returning: nil) }
+            pending = []
+        }
     }
 
     @Test func pluggedInOrEnoughBatteryKeepsLidMode() async {

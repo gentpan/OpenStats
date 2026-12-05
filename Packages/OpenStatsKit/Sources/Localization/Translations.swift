@@ -939,6 +939,8 @@ macOS 系统目录（系统组件）	macOS system folder (system component)
 较弱	Weak
 辅助工具	Helper
 辅助工具未启用	Helper is not enabled
+辅助工具没有回复	The helper didn't respond
+无法让系统睡眠（{}）	Couldn't put the Mac to sleep ({})
 辅助工具版本比应用旧，部分功能可能无法使用，请重新安装一次（需要管理员授权）。	The helper is older than the app and some features may not work. Reinstall it (admin approval required).
 过热温度	Overheat Threshold
 运行中 · PID {}	Running · PID {}
