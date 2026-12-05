@@ -71,7 +71,7 @@ public final class KeepAwakeController {
     public private(set) var endDate: Date?
     /// 用户是否希望合盖后继续运行
     public private(set) var lidClosedRequested = false
-    /// 辅助工具是否已实际关闭系统睡眠
+    /// 已关闭系统睡眠，或尚未确认恢复成功；重连失败不能清掉这份恢复责任
     public private(set) var lidClosedActive = false
     public private(set) var notice: String?
     public private(set) var noticeIsError = false
@@ -93,6 +93,9 @@ public final class KeepAwakeController {
     @ObservationIgnored var restoreRetryDelays: [Swift.Duration] = [.seconds(2), .seconds(5), .seconds(15), .seconds(30), .seconds(60)]
     @ObservationIgnored private var restoreRetry: Task<Void, Never>?
     @ObservationIgnored private var isLoweringLidMode = false
+    /// 同一时间只向辅助工具下发一个睡眠开关；等待期间的新意图由这次任务继续收敛
+    @ObservationIgnored private var lidModeUpdate: Task<String?, Never>?
+    @ObservationIgnored private var lidModeNeedsReapply = false
 
     init(helper: HelperClient, settings: AppSettings) {
         self.settings = settings
@@ -143,13 +146,9 @@ public final class KeepAwakeController {
 
     /// 已经不需要合盖运行、系统睡眠却还关着时把它恢复，返回错误说明
     private func restoreSleepIfStale() async -> String? {
-        guard lidClosedActive, !(isActive && lidClosedRequested) else { return nil }
-        if let error = await setSleepDisabled(false) { return error }
-        lidClosedActive = false
-        syncBatteryWatch()
-        // 等待期间用户可能又打开了合盖运行，刚才那次恢复把它关掉了，重新下发
-        if isActive, lidClosedRequested { await applyLidMode() }
-        return nil
+        guard !(isActive && lidClosedRequested) else { return nil }
+        // 即使本地还没记为生效，也可能有一次开启正在等待回复，不能绕过它。
+        return await applyLidMode()
     }
 
     private func scheduleRestoreRetry() {
@@ -172,15 +171,15 @@ public final class KeepAwakeController {
         }
     }
 
-    /// 辅助工具重启或重连后重新下发合盖设置。新的辅助工具进程启动时会先把睡眠设置恢复成系统默认，
-    /// 这边记着的“已生效”已经过时，不能拿它当作不用再发：先清掉再下发，否则界面一直显示合盖运行、实际合盖就睡
+    /// 辅助工具重启或重连后强制重新下发，不把旧的“已生效”当作无需重发。
+    /// 但重发失败也不证明系统已恢复睡眠：确认之前保留恢复责任与电量看护。
     func reapply() async {
         guard isActive, lidClosedRequested else {
             // 防休眠已经关了、上次却没能恢复系统睡眠：辅助工具回来了，立刻补发，不等下一次重试
             _ = await restoreSleepIfStale()
             return
         }
-        lidClosedActive = false
+        lidModeNeedsReapply = true
         await applyLidMode()
     }
 
@@ -198,7 +197,7 @@ public final class KeepAwakeController {
             defer { isLoweringLidMode = false }
             lidClosedRequested = false
             await applyLidMode()
-            // 没关成功时 applyLidMode 已经给出错误，下次看电量会再试
+            // 没关成功时 applyLidMode 已经给出错误并安排恢复重试。
             if !lidClosedActive {
                 show(tr("电量低于 \(settings.lidModeBatteryFloor)%，已关闭合盖运行"), isError: false)
             }
@@ -230,16 +229,43 @@ public final class KeepAwakeController {
         releaseAssertion()
     }
 
-    private func applyLidMode() async {
-        let wanted = isActive && lidClosedRequested
-        guard wanted != lidClosedActive else { return }
-        defer { syncBatteryWatch() }
-        if let error = await setSleepDisabled(wanted) {
-            lidClosedRequested = lidClosedActive
-            show(error, isError: true)
-            return
+    @discardableResult
+    private func applyLidMode() async -> String? {
+        if let lidModeUpdate { return await lidModeUpdate.value }
+        let update = Task {
+            let error = await reconcileLidMode()
+            // 在任务完成之前清掉，新的调用不能误等一个已经结束、不会再收敛的任务。
+            lidModeUpdate = nil
+            return error
         }
-        lidClosedActive = wanted
+        lidModeUpdate = update
+        return await update.value
+    }
+
+    private func reconcileLidMode() async -> String? {
+        defer { syncBatteryWatch() }
+        while true {
+            let wanted = isActive && lidClosedRequested
+            guard wanted != lidClosedActive || lidModeNeedsReapply else { return nil }
+            lidModeNeedsReapply = false
+            if let error = await setSleepDisabled(wanted) {
+                show(error, isError: true)
+                if wanted != (isActive && lidClosedRequested) {
+                    // 等待期间已改为关闭：失败也不能保证开启没有到达远端，补发恢复。
+                    if wanted { lidClosedActive = true }
+                    continue
+                }
+                if wanted {
+                    lidClosedRequested = lidClosedActive
+                } else {
+                    // 不把失败的关闭改回“用户想开启”；保留关闭意图，持续补恢复。
+                    scheduleRestoreRetry()
+                }
+                return error
+            }
+            lidClosedActive = wanted
+            // await 期间可能停止、切换开关或重连；按最新意图再看一次。
+        }
     }
 
     private func takeAssertion() {
