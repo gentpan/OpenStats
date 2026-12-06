@@ -66,6 +66,30 @@ struct GeneralSettings: View {
                         .frame(width: DS.Size.sidebarWidth + DS.Space.s16 * 2)
                 }
             }
+            if settings.appearance == .frosted {
+                GroupRow {
+                    SettingRow(title: tr("模糊")) {
+                        FrostedSlider(value: $settings.frostedBlur)
+                    }
+                }
+                GroupRow {
+                    SettingRow(title: tr("透明度")) {
+                        FrostedSlider(value: $settings.frostedClarity)
+                    }
+                }
+            }
+            GroupRow {
+                SettingRow(title: tr("窗口背景")) {
+                    HStack(spacing: DS.Space.s3) {
+                        ForEach(WindowBackdropStyle.allCases) { style in
+                            BackdropSwatch(style: style, isSelected: settings.windowBackdrop == style) {
+                                withAnimation(DS.Motion.page) { settings.windowBackdrop = style }
+                            }
+                        }
+                    }
+                    .padding(.vertical, DS.Space.s1)
+                }
+            }
             GroupRow {
                 SettingRow(title: tr("登录时启动"), subtitle: model.launchAtLoginError ?? tr("开机后自动在菜单栏显示 OpenStats")) {
                     DSToggle(isOn: Binding(get: { model.launchAtLoginEnabled },
@@ -790,5 +814,22 @@ struct AboutSettings: View {
 
         UpdateSettings()
         DiagnosticsSettings()
+    }
+}
+
+/// 深色磨砂的模糊与透明度：拖动时窗口立即跟着变，右边显示百分比
+private struct FrostedSlider: View {
+    @Binding var value: Double
+
+    var body: some View {
+        HStack(spacing: DS.Space.s3) {
+            DSSlider(value: $value)
+                .frame(width: DS.Size.sidebarWidth)
+            Text(Format.percent(value))
+                .dsFont(.xs, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(DS.Palette.textSecondary)
+                .frame(width: DS.Space.s12, alignment: .trailing)
+        }
     }
 }

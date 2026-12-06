@@ -31,6 +31,9 @@ public struct MainWindowView: View {
             WindowDragArea().frame(height: DS.Size.windowHeader)
         }
         .background { WindowBase() }
+        // 深色磨砂：窗口改成透明并模糊背后的画面；其他主题恢复实色窗口
+        .background(WindowGlassConfigurator(enabled: DS.isFrosted && !isSnapshot,
+                                             blurRadius: Int(model.settings.frostedBlur * WindowGlass.maxBlurRadius)))
         // 需要等待的任务进行中，整个窗口压暗并显示加载框
         .loadingHUD(isSnapshot ? nil : busyMessage)
         // 内容延伸到透明标题栏下方，由顶栏高度留出红绿灯按钮的位置
@@ -104,7 +107,8 @@ private struct ThemeKey: Hashable {
     let frosted: Bool
 }
 
-/// 右侧页面的大卡片：页面底色、圆角裁切，上、右、下三边让出一圈灰底。
+/// 右侧页面的大卡片：页面底色、圆角裁切，上、右、下三边让出一圈底层。
+/// 深色磨砂里卡片是一层很淡的半透明白，底下的毛玻璃透上来。
 /// 阴影只画在底板上，不让整棵页面（图表每秒刷新）参与阴影计算
 private struct ContentCard: ViewModifier {
     func body(content: Content) -> some View {
@@ -112,23 +116,42 @@ private struct ContentCard: ViewModifier {
         content
             .clipShape(shape)
             .background {
+                if DS.isFrosted {
+                    shape.fill(DS.Frosted.cardFill)
+                } else {
+                    shape.fill(DS.Palette.background).dsShadow(DS.Shadow.level1)
+                }
                 // 四周一圈细描边（浅色与深色主题里是透明的，深色磨砂里是淡白线）
-                shape.fill(DS.Palette.background).dsShadow(DS.Shadow.level1)
                 shape.strokeBorder(DS.Palette.cardOutline, lineWidth: DS.Size.stroke)
             }
             .padding([.top, .trailing, .bottom], DS.Size.mainWindowInset)
     }
 }
 
-/// 窗口底层：系统侧边栏材质，浅色是透出一点桌面颜色的浅灰，深色是深灰，窗口失焦时变为实色。
-/// 离屏截图拍不出材质，画相近的实色
+/// 窗口底层：按设置画系统侧边栏材质或渐变光晕。
+/// 深色磨砂是透出桌面的毛玻璃，选了渐变时把光晕淡淡地叠在毛玻璃上。离屏截图拍不出材质，画相近的实色
 private struct WindowBase: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.isSnapshot) private var isSnapshot
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let palette = model.settings.windowBackdrop.palette(dark: colorScheme == .dark)
         if DS.isFrosted {
-            FrostedBackdrop(tint: DS.Frosted.windowTint)
-        } else if isSnapshot {
+            ZStack {
+                // 窗口服务器已经模糊了背后的画面，这里只叠颜色；拿不到模糊接口时退回系统材质
+                if isSnapshot {
+                    DS.Frosted.snapshotFill
+                } else if !WindowGlass.isAvailable {
+                    FrostedMaterial()
+                }
+                if let palette { BackdropCanvas(palette: palette, strength: 0.7, includesBase: false) }
+                Color(nsColor: NSColor(hex: 0x050506)).opacity(DS.Frosted.tintOpacity(for: model.settings.frostedClarity))
+                DS.Frosted.sheen
+            }
+        } else if let palette {
+            BackdropCanvas(palette: palette)
+        } else if isSnapshot || colorScheme == .dark {
             DS.Palette.windowBase
         } else {
             SidebarMaterial()

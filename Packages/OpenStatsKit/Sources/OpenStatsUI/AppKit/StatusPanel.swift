@@ -29,14 +29,14 @@ final class StatusPanel: NSPanel {
                                          content: @escaping () -> Content, measuring: @escaping () -> Measuring) {
         self.width = width
         self.minHeight = minHeight
-        makeMeasuringContent = { NSHostingView(rootView: measuring()) }
+        makeMeasuringContent = { NSHostingView(rootView: measuring().tint(DS.Palette.controlTint)) }
         super.init(contentRect: NSRect(x: 0, y: 0, width: width, height: minHeight),
                    styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered,
                    defer: true)
         // 打开时按平铺布局测出的高度只是起点：真实内容会随数据刷新变高变矮，由滚动区域上报差值再校正
         makeContent = { [weak self] in
-            NSHostingView(rootView: content().environment(\.reportPopoverOverflow, PopoverOverflowReporter { overflow in
+            NSHostingView(rootView: content().tint(DS.Palette.controlTint).environment(\.reportPopoverOverflow, PopoverOverflowReporter { overflow in
                 self?.adjustHeight(by: overflow)
             }))
         }

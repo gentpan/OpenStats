@@ -7,7 +7,7 @@ import SwiftUI
 final class EgressWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
-    private lazy var content = WindowContent { [model] in NSHostingView(rootView: EgressWindowView().environment(model)) }
+    private lazy var content = WindowContent { [model] in NSHostingView(rootView: EgressWindowView().environment(model).tint(DS.Palette.controlTint)) }
     var onVisibilityChange: ((Bool) -> Void)?
 
     init(model: AppModel) {

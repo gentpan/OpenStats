@@ -388,7 +388,6 @@ private struct GlobalpingCard: View {
             HStack(spacing: DS.Space.s2) {
                 TextField(tr("域名，例如 example.com"), text: $speedTest.globalpingTarget)
                     .textFieldStyle(.roundedBorder)
-                    .dsFont(.sm)
                     .onSubmit { speedTest.runGlobalping() }
                 SegmentedControl(selection: $speedTest.globalpingProbes, options: [(10, "10"), (20, "20"), (30, "30")])
                     .frame(width: DS.Space.s16 * 3)

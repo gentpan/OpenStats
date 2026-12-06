@@ -243,37 +243,15 @@ struct CleanIPLink: View {
     }
 }
 
-/// 小号切换：底槽是一条灰色超椭圆圆角条，选中项是一块蓝色圆角块滑过去（与底槽同心），文字随之变白
+/// 小号切换：系统分段控件的小尺寸，按内容取宽
 struct PillSwitch<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
-    @Namespace private var namespace
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(options, id: \.value) { option in
-                let selected = option.value == selection
-                Button { selection = option.value } label: {
-                    Text(option.title)
-                        .dsFont(.xs, weight: .semibold)
-                        .foregroundStyle(selected ? DS.Palette.onPrimary : DS.Palette.textSecondary)
-                        .padding(.horizontal, DS.Space.s2)
-                        .frame(height: DS.Size.segmentHeight - DS.Space.s1)
-                        .background {
-                            if selected {
-                                ControlShape(nestedPadding: DS.Space.s1 / 2).fill(DS.Palette.primary)
-                                    .matchedGeometryEffect(id: "pill", in: namespace)
-                            }
-                        }
-                        .contentShape(ControlShape(nestedPadding: DS.Space.s1 / 2))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(DS.Space.s1 / 2)
-        .background(DS.Palette.track, in: ControlShape())
-        .animation(DS.Motion.quick, value: selection)
-        .fixedSize()
+        SegmentedControl(selection: $selection, options: options)
+            .controlSize(.small)
+            .fixedSize()
     }
 }
 
@@ -373,88 +351,87 @@ struct ControlShape: InsettableShape {
     }
 }
 
-struct DSButtonStyle: ButtonStyle {
+/// 按钮样式：内部直接用系统按钮。macOS 26 起是液态玻璃（主要按钮 glassProminent、次要按钮 glass），
+/// 更早的系统退回 borderedProminent / bordered；ghost 是无边框按钮。颜色跟随根视图上的 `.tint`
+struct DSButtonStyle: PrimitiveButtonStyle {
     enum Kind { case primary, secondary, ghost }
     var kind: Kind = .secondary
 
     func makeBody(configuration: Configuration) -> some View {
-        DSButtonBody(configuration: configuration, kind: kind)
+        NativeButton(configuration: configuration, kind: kind)
     }
 }
 
-private struct DSButtonBody: View {
-    let configuration: ButtonStyle.Configuration
+private struct NativeButton: View {
+    let configuration: PrimitiveButtonStyle.Configuration
     let kind: DSButtonStyle.Kind
-    @State private var hovering = false
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-
-        configuration.label
-            .dsFont(.sm, weight: .medium)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, DS.Space.s3)
-            .frame(height: DS.Size.controlHeight)
-            .background(background, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .overlay {
-                if kind == .secondary {
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).strokeBorder(DS.Palette.border, lineWidth: DS.Size.stroke)
-                }
+        let button = Button(configuration)
+        switch kind {
+        case .primary:
+            if #available(macOS 26, *) {
+                button.buttonStyle(.glassProminent)
+            } else {
+                button.buttonStyle(.borderedProminent)
             }
-            .opacity(isEnabled ? 1 : 0.5)
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .animation(DS.Motion.quick, value: hovering)
-    }
-
-    private var active: Bool { hovering || configuration.isPressed }
-
-    private var foreground: Color {
-        switch kind {
-        case .primary: DS.Palette.onPrimary
-        case .secondary: DS.Palette.textPrimary
-        case .ghost: DS.Palette.primary
-        }
-    }
-
-    private var background: Color {
-        switch kind {
-        case .primary: active ? DS.Palette.primaryHover : DS.Palette.primary
-        case .secondary: active ? DS.Palette.surfaceHover : DS.Palette.elevated
-        case .ghost: active ? DS.Palette.surfaceHover : .clear
+        case .secondary:
+            if #available(macOS 26, *) {
+                // 根视图挂了 .tint，普通玻璃按钮会被染成强调色；这里清掉，保持无色的液态玻璃
+                button.buttonStyle(.glass).tint(nil)
+            } else {
+                button.buttonStyle(.bordered)
+            }
+        case .ghost:
+            button.buttonStyle(.borderless)
         }
     }
 }
 
+/// 圆形图标按钮：系统按钮加 SF Symbol，外形为圆形；macOS 26 起是液态玻璃
 struct IconButton: View {
     let systemName: String
     let help: String
     let action: () -> Void
-    @State private var hovering = false
 
     var body: some View {
-        Button(action: action) {
+        styled(Button(action: action) {
             Image(systemName: systemName)
-                .dsFont(.sm, weight: .medium)
-                .foregroundStyle(hovering ? DS.Palette.primary : DS.Palette.textSecondary)
-                .frame(width: DS.Size.controlHeight, height: DS.Size.controlHeight)
-                .outlinedCircle(hovering: hovering)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        })
+        .buttonBorderShape(.circle)
         .help(help)
         .accessibilityLabel(help)
+    }
+
+    @ViewBuilder
+    private func styled(_ button: some View) -> some View {
+        if #available(macOS 26, *) {
+            button.buttonStyle(.glass).tint(nil)
+        } else {
+            button.buttonStyle(.bordered)
+        }
     }
 }
 
 extension View {
-    /// 图标按钮的底：一圈细描边的圆钮，悬停时垫一层淡底；`isOn` 为真时（开关类按钮打开）填成强调色
-    func outlinedCircle(hovering: Bool, isOn: Bool = false) -> some View {
-        background(isOn ? DS.Palette.primary : hovering ? DS.Palette.surfaceHover : .clear, in: Circle())
-            .overlay {
-                if !isOn { Circle().strokeBorder(DS.Palette.border, lineWidth: DS.Size.stroke) }
+    /// 放在 Button 上：系统圆形按钮。macOS 26 起是无色液态玻璃，`isOn`（开关类按钮打开）时是实心强调色的玻璃；
+    /// 更早的系统退回有边框的圆钮
+    @ViewBuilder
+    func glassCircleButton(isOn: Bool = false, size: ControlSize = .small) -> some View {
+        if #available(macOS 26, *) {
+            if isOn {
+                buttonStyle(.glassProminent).buttonBorderShape(.circle).controlSize(size)
+            } else {
+                // 根视图的 .tint 会把普通玻璃染成蓝色，清掉后才是无色的液态玻璃
+                buttonStyle(.glass).buttonBorderShape(.circle).controlSize(size).tint(nil)
             }
+        } else {
+            if isOn {
+                buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(size)
+            } else {
+                buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(size)
+            }
+        }
     }
 }
 
@@ -482,7 +459,9 @@ struct SidebarButton: View {
                 Text(title).dsFont(.sm, weight: isSelected ? .semibold : .regular)
                 Spacer()
                 if let badge {
-                    Circle().fill(badge.color).frame(width: DS.Space.s2, height: DS.Space.s2)
+                    // 选中项的蓝底上品牌色圆点看不见，换成与文字同色
+                    Circle().fill(isSelected ? DS.Palette.sidebarSelectedText : badge.color)
+                        .frame(width: DS.Space.s2, height: DS.Space.s2)
                         .accessibilityLabel(tr("需要注意"))
                 }
             }
@@ -552,109 +531,62 @@ extension View {
 
 // MARK: - 分段控件
 
-/// 分段切换（苹果标准样式，与系统设置一致）：一条灰色圆角底槽，各段等宽铺满，
-/// 选中的一段是实心品牌蓝、白字，切换时蓝块滑过去
+/// 分段切换：系统分段控件（Picker 的 segmented 样式）
 struct SegmentedControl<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
-    @Namespace private var namespace
-
-    private static var radius: CGFloat { DS.Radius.md - DS.Space.s1 / 2 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(options, id: \.value) { option in
-                let selected = option.value == selection
-                Button {
-                    selection = option.value
-                } label: {
-                    Text(option.title)
-                        .dsFont(.sm)
-                        .foregroundStyle(selected ? DS.Palette.onPrimary : DS.Palette.textPrimary)
-                        .lineLimit(1)
-                        .padding(.horizontal, DS.Space.s2)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: DS.Size.segmentHeight + DS.Space.s1)
-                        .background {
-                            if selected {
-                                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                                    .fill(DS.Palette.primary)
-                                    .matchedGeometryEffect(id: "selection", in: namespace)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+        Picker(selection: $selection) {
+            ForEach(options.indices, id: \.self) { index in
+                Text(verbatim: options[index].title).tag(options[index].value)
             }
+        } label: {
+            EmptyView()
         }
-        .background(DS.Palette.track, in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: selection)
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 }
 
 // MARK: - 开关
 
+/// 系统开关（switch 样式）；`label` 不显示，只给无障碍用
 struct DSToggle: View {
     @Binding var isOn: Bool
     var label: String = ""
+
     var body: some View {
-        // 自绘开关：三个主题同一个样子，颜色跟随主题
-        Button {
-            isOn.toggle()
-        } label: {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule(style: .continuous).fill(isOn ? DS.Palette.primary : DS.Palette.neutral300)
-                Circle()
-                    .fill(DS.Palette.onPrimary)
-                    .frame(width: DS.Size.switchKnob, height: DS.Size.switchKnob)
-                    .dsShadow(DS.Shadow.level1)
-                    .padding(DS.Space.s1)
-            }
-            .frame(width: DS.Size.switchWidth, height: DS.Size.switchHeight)
-            .contentShape(Capsule(style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .animation(DS.Motion.quick, value: isOn)
-        .accessibilityLabel(label)
-        .accessibilityValue(isOn ? tr("开") : tr("关"))
+        Toggle(isOn: $isOn) { Text(verbatim: label) }
+            .toggleStyle(.switch)
+            .labelsHidden()
     }
 }
 
 // MARK: - 复选框
 
+/// 系统复选框。`isMixed` 时显示为部分选中（横线），点一下交给 `action` 处理
 struct DSCheckbox: View {
     let isOn: Bool
     /// 只选了其中一部分：显示横线，点一下全选
     var isMixed = false
     let action: () -> Void
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button(action: action) {
-            BadgeShape()
-                .fill(isOn ? DS.Palette.primary : Color.clear)
-                .overlay {
-                    if isOn {
-                        Image(systemName: isMixed ? "minus" : "checkmark")
-                            .font(.system(size: DS.TextSize.xs.rawValue - DS.Space.s1 / 2, weight: .bold))
-                            .foregroundStyle(DS.Palette.onPrimary)
-                    } else {
-                        BadgeShape()
-                            .strokeBorder(DS.Palette.neutral300, lineWidth: DS.Size.chartLine)
-                    }
-                }
-                .frame(width: DS.Size.iconInline, height: DS.Size.iconInline)
-                .opacity(isEnabled ? 1 : 0.4)
-                .contentShape(Rectangle())
+        // 两个状态不一致的来源让系统复选框显示为部分选中；只由第一个来源触发一次动作
+        let states = isOn && isMixed ? [true, false] : [isOn]
+        let sources = states.indices.map { index in
+            Binding(get: { states[index] }, set: { _ in if index == 0 { action() } })
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        Toggle(sources: sources, isOn: \.self) { EmptyView() }
+            .toggleStyle(.checkbox)
+            .labelsHidden()
     }
 }
 
 // MARK: - 单选行
 
+/// 单选的一行：左侧是系统单选钮（NSButton 的 radio 类型），右侧是标题与说明，整行都可点
 struct RadioRow: View {
     let title: String
     let subtitle: String
@@ -662,29 +594,49 @@ struct RadioRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: DS.Space.s3) {
-                ZStack {
-                    Circle()
-                        .strokeBorder(isSelected ? DS.Palette.primary : DS.Palette.neutral300, lineWidth: DS.Size.chartLine)
-                    if isSelected {
-                        Circle().fill(DS.Palette.primary).frame(width: DS.Space.s2, height: DS.Space.s2)
+        HStack(alignment: .top, spacing: DS.Space.s3) {
+            NativeRadioButton(isSelected: isSelected, action: action)
+                .fixedSize()
+            Button(action: action) {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: DS.Space.s1 / 2) {
+                        Text(title).dsFont(.sm, weight: .medium).foregroundStyle(DS.Palette.textPrimary)
+                        Text(subtitle).dsFont(.xs).foregroundStyle(DS.Palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    Spacer(minLength: 0)
                 }
-                .frame(width: DS.Size.iconInline, height: DS.Size.iconInline)
-                .padding(.top, DS.Space.s1 / 2)
-
-                VStack(alignment: .leading, spacing: DS.Space.s1 / 2) {
-                    Text(title).dsFont(.sm, weight: .medium).foregroundStyle(DS.Palette.textPrimary)
-                    Text(subtitle).dsFont(.xs).foregroundStyle(DS.Palette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// 系统单选钮，不带文字
+private struct NativeRadioButton: NSViewRepresentable {
+    let isSelected: Bool
+    let action: () -> Void
+
+    final class Coordinator: NSObject {
+        var action: () -> Void
+        init(action: @escaping () -> Void) { self.action = action }
+        @objc func clicked() { action() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeNSView(context: Context) -> NSButton {
+        let button = NSButton(radioButtonWithTitle: "", target: context.coordinator, action: #selector(Coordinator.clicked))
+        button.setAccessibilityElement(false)
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.action = action
+        button.state = isSelected ? .on : .off
     }
 }
 
@@ -749,50 +701,19 @@ extension InfoBanner where Action == EmptyView {
     }
 }
 
-// MARK: - 滑块（自绘，保证截图与界面风格一致）
+// MARK: - 滑块
 
+/// 系统滑块，取值 0...1；松手时调用 `onEditingEnded`
 struct DSSlider: View {
     @Binding var value: Double           // 0...1
     var onEditingEnded: () -> Void = {}
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let knob = DS.Size.switchKnob
-            let x = (width - knob) * min(1, max(0, value))
-            ZStack(alignment: .leading) {
-                Capsule(style: .continuous).fill(DS.Palette.track)
-                    .frame(height: DS.Space.s1 + DS.Space.s1 / 2)
-                Capsule(style: .continuous).fill(DS.Palette.primary)
-                    .frame(width: x + knob / 2, height: DS.Space.s1 + DS.Space.s1 / 2)
-                Circle()
-                    .fill(DS.Palette.elevated)
-                    .overlay(Circle().strokeBorder(DS.Palette.primary, lineWidth: DS.Size.chartLine))
-                    .frame(width: knob, height: knob)
-                    .dsShadow(DS.Shadow.level1)
-                    .offset(x: x)
-            }
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { gesture in
-                        value = min(1, max(0, (gesture.location.x - knob / 2) / max(1, width - knob)))
-                    }
-                    .onEnded { _ in onEditingEnded() }
-            )
+        Slider(value: $value, in: 0...1) { editing in
+            if !editing { onEditingEnded() }
         }
-        .frame(height: DS.Size.segmentHeight)
-        .accessibilityElement()
+        .labelsHidden()
         .accessibilityValue(Format.percent(value))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: value = min(1, value + 0.1)
-            case .decrement: value = max(0, value - 0.1)
-            @unknown default: break
-            }
-            onEditingEnded()
-        }
     }
 }
 

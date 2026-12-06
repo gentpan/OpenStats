@@ -8,7 +8,7 @@ final class UpdateWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
     private lazy var content = WindowContent { [weak self, model] in
-        NSHostingView(rootView: UpdatePromptView { self?.close() }.environment(model))
+        NSHostingView(rootView: UpdatePromptView { self?.close() }.environment(model).tint(DS.Palette.controlTint))
     }
 
     init(model: AppModel) {

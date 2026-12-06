@@ -132,15 +132,10 @@ private struct CustomAlertRuleEditor: View {
                           value: Binding(get: { rule.metric.displayThreshold(rule.threshold, fahrenheit: fahrenheit) },
                                          set: { rule.threshold = rule.metric.storedThreshold($0, fahrenheit: fahrenheit) }),
                           format: .number.precision(.fractionLength(0...1)))
-                    .textFieldStyle(.plain)
-                    .dsFont(.sm)
+                    .textFieldStyle(.roundedBorder)
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
-                    .padding(.horizontal, DS.Space.s2)
-                    .frame(width: DS.Space.s16 + DS.Space.s4, height: DS.Size.controlHeight)
-                    .background(DS.Palette.surface, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .strokeBorder(DS.Palette.neutral300, lineWidth: DS.Size.stroke))
+                    .frame(width: DS.Space.s16 + DS.Space.s4)
                     .accessibilityLabel(tr("阈值"))
                 Text(verbatim: rule.metric.unitLabel(fahrenheit: fahrenheit))
                     .dsFont(.sm)

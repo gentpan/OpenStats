@@ -78,7 +78,7 @@ struct FanCurveCard: View {
     }
 }
 
-/// 数值加减：− 值 +
+/// 数值加减：标签、数值、系统步进器
 private struct CurveStepper: View {
     let label: String
     let value: String
@@ -87,36 +87,21 @@ private struct CurveStepper: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Text(label).dsFont(.xs).foregroundStyle(DS.Palette.textSecondary)
-            StepButton(systemName: "minus", help: tr("减少\(label)")) { step(-1) }
             Text(verbatim: value)
                 .dsFont(.sm, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(DS.Palette.textPrimary)
-                .frame(minWidth: DS.Space.s12, alignment: .center)
-            StepButton(systemName: "plus", help: tr("增加\(label)")) { step(1) }
+                .frame(minWidth: DS.Space.s12, alignment: .trailing)
+            Stepper {
+                Text(label)
+            } onIncrement: {
+                step(1)
+            } onDecrement: {
+                step(-1)
+            }
+            .labelsHidden()
+            .accessibilityValue(value)
         }
-    }
-}
-
-private struct StepButton: View {
-    let systemName: String
-    let help: String
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .dsFont(.xs, weight: .semibold)
-                .foregroundStyle(hovering ? DS.Palette.primary : DS.Palette.textSecondary)
-                .frame(width: DS.Size.segmentHeight, height: DS.Size.segmentHeight)
-                .outlinedCircle(hovering: hovering)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help(help)
-        .accessibilityLabel(help)
     }
 }
 

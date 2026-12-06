@@ -117,7 +117,8 @@ enum SnapshotRenderer {
     private static func write<V: View>(_ view: V, model: AppModel, appearance: NSAppearance, to url: URL) {
         let hosting = NSHostingView(rootView: view
             .environment(model)
-            .environment(\.isSnapshot, true))
+            .environment(\.isSnapshot, true)
+            .tint(DS.Palette.controlTint))
         hosting.appearance = appearance
         let size = hosting.fittingSize
         hosting.frame = CGRect(origin: .zero, size: size)

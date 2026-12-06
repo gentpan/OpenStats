@@ -24,7 +24,7 @@ enum DashboardPage {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenStats</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0b0d;--surface:#17181b;--track:rgba(255,255,255,.10);--border:rgba(255,255,255,.07);--text:#f3f4f6;--text2:#9ca3af;--text3:#6b7280;--data:#3b82f6;--teal:#2dd4bf;--idle:#3f434a;--success:#22c55e;--warning:#f59e0b;--error:#f87171;--upload:#22c55e;--download:#3b82f6;--success-bg:rgba(34,197,94,.12);--warning-bg:rgba(245,158,11,.12);--error-bg:rgba(248,113,113,.12);--primary-bg:rgba(59,130,246,.12)}
+:root{color-scheme:dark;--bg:#0b0b0d;--surface:#17181b;--track:rgba(255,255,255,.10);--border:rgba(255,255,255,.07);--text:#f3f4f6;--text2:#9ca3af;--text3:#6b7280;--data:#2563eb;--teal:#2dd4bf;--idle:#3f434a;--success:#22c55e;--warning:#f59e0b;--error:#f87171;--upload:#22c55e;--download:#2563eb;--success-bg:rgba(34,197,94,.12);--warning-bg:rgba(245,158,11,.12);--error-bg:rgba(248,113,113,.12);--primary-bg:rgba(37,99,235,.14)}
 :root[data-theme=light]{color-scheme:light;--bg:#ffffff;--surface:#f3f4f6;--track:rgba(0,0,0,.06);--border:rgba(0,0,0,.05);--text:#111827;--text2:#6b7280;--text3:#9ca3af;--data:#2563eb;--teal:#0d9488;--idle:#d1d5db;--success:#16a34a;--warning:#d97706;--error:#dc2626;--upload:#16a34a;--download:#2563eb;--success-bg:rgba(22,163,74,.12);--warning-bg:rgba(217,119,6,.12);--error-bg:rgba(220,38,38,.12);--primary-bg:rgba(37,99,235,.12)}
 html{font-size:16px}
 @media(min-width:641px){html{font-size:14px;font-size:clamp(13px,min(1.15vw,2.1vh),36px)}}

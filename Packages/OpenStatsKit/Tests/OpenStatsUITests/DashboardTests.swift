@@ -31,8 +31,8 @@ import Testing
         let light = try variables(after: ":root[data-theme=light]{")
         #expect(dark.count > 10)
         #expect(Set(light.keys) == Set(dark.keys))
-        // 两套配色取自应用的 DS.Palette：深色与浅色的数据色分别是品牌蓝的两档
-        #expect(dark["--data"] == "#3b82f6")
+        // 两套配色取自应用的 DS.Palette：深色与浅色的数据色都是同一种品牌蓝
+        #expect(dark["--data"] == "#2563eb")
         #expect(light["--data"] == "#2563eb")
         // 带主题参数的网址仍然是同一个页面
         let html = Data("<html/>".utf8)

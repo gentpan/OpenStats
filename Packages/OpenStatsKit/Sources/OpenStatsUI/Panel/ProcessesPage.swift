@@ -110,22 +110,14 @@ struct ProcessesPage: View {
 
     private var toolbar: some View {
         HStack(spacing: DS.Space.s3) {
-            HStack(spacing: DS.Space.s2) {
-                Image(systemName: "magnifyingglass")
-                    .dsFont(.xs, weight: .semibold)
-                    .foregroundStyle(DS.Palette.textTertiary)
+            HStack(spacing: DS.Space.s1) {
                 TextField(tr("搜索名称、PID 或用户"), text: $search)
-                    .textFieldStyle(.plain)
-                    .dsFont(.sm)
+                    .textFieldStyle(.roundedBorder)
                 if !search.isEmpty {
                     MiniIconButton(systemName: "xmark.circle.fill", help: tr("清除搜索")) { search = "" }
                 }
             }
-            .padding(.horizontal, DS.Space.s2)
-            .frame(height: DS.Size.controlHeight)
             .frame(maxWidth: DS.Size.sidebarWidth + DS.Space.s16)
-            .background(DS.Palette.elevated, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).strokeBorder(DS.Palette.neutral300, lineWidth: DS.Size.stroke))
 
             SegmentedControl(selection: $scope, options: Scope.allCases.map { ($0, $0.title) })
                 .frame(width: DS.Size.sidebarWidth)

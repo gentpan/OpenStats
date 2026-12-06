@@ -8,14 +8,17 @@ public enum DS {}
 
 extension DS {
     enum Palette {
-        // 品牌色（单个视图内不超过 3 种）
-        static let primary = Color.dynamic(light: 0x2563EB, dark: 0x3B82F6, frosted: 0xF5F5F7)
-        static let primaryHover = Color.dynamic(light: 0x1D4ED8, dark: 0x2563EB, frosted: 0xD4D4D8)   // 加深约 10%
+        // 品牌色（单个视图内不超过 3 种）。浅色与深色用同一种蓝，与侧边栏选中块一致
+        static let primary = Color.dynamic(light: 0x2563EB, dark: 0x2563EB, frosted: 0xF5F5F7)
+        static let primaryHover = Color.dynamic(light: 0x1D4ED8, dark: 0x1D4ED8, frosted: 0xD4D4D8)   // 加深约 10%
+        /// 系统控件（开关、主要按钮、滑块）的强调色，放在各窗口根视图的 `.tint` 上。
+        /// 深色磨砂的 primary 是白色，系统开关与主要按钮用白色会看不清，三个主题统一用品牌蓝
+        static let controlTint = Color.dynamic(light: 0x2563EB, dark: 0x2563EB)
         static let secondary = Color.dynamic(light: 0x0D9488, dark: 0x2DD4BF, frosted: 0xFFFFFF, frostedAlpha: 0.55)
 
         // 数据色：进度条、图表、热力图的主色。浅色与深色主题就是品牌蓝；
         // 深色磨砂主题里控件用白色，数据换成系统绿，高负载仍是橙 / 红
-        static let data = Color.dynamic(light: 0x2563EB, dark: 0x3B82F6, frosted: 0x30D158)
+        static let data = Color.dynamic(light: 0x2563EB, dark: 0x2563EB, frosted: 0x30D158)
         /// 浅一档的数据色，区分同一图表里的第二类数据（如性能核、峰值）
         static let dataSoft = Color.dynamic(light: 0x93C5FD, dark: 0x60A5FA, frosted: 0x30D158, frostedAlpha: 0.5)
 
@@ -37,7 +40,8 @@ extension DS {
         // 窗口、侧边栏、标题栏与弹窗共用同一底色，卡片用浅灰 / 深灰实色区分层级，不加边框
         static let background = Color(nsColor: NSColor.dsBackground)
         /// 主窗口的底层：侧边栏与内容卡片四周那一圈。平时是系统侧边栏材质，这是截图等拍不出材质时的近似实色
-        static let windowBase = Color.dynamic(light: 0xE8E9ED, dark: 0x1E1F23)
+        /// 深色主题直接用这个实色：系统材质会透出桌面，在深色里发灰。比内容卡片更暗，卡片像浮在上面
+        static let windowBase = Color.dynamic(light: 0xE8E9ED, dark: 0x050506)
         /// 卡片底色。深色磨砂主题下是很淡的半透明白，比所在的底板亮一档
         static let surface = Color.dynamic(light: 0xF3F4F6, dark: 0x17181B, frosted: 0xFFFFFF, frostedAlpha: 0.06)
         /// 卡片上的控件底色（分段选中块、次要按钮、输入框）
@@ -53,13 +57,12 @@ extension DS {
         static let neutral500 = Color.dynamic(light: 0x6B7280, dark: 0x4B5563, frosted: 0xFFFFFF, frostedAlpha: 0.28)
         /// 浅一档的品牌蓝，用来区分同一图表里的第二类数据（如性能核）
         static let primarySoft = Color.dynamic(light: 0x93C5FD, dark: 0x60A5FA, frosted: 0xFFFFFF, frostedAlpha: 0.55)
-        /// 侧边栏选中项的淡蓝底
-        static let sidebarSelected = Color.dynamic(light: 0x2563EB, lightAlpha: 0.12, dark: 0x3B82F6, darkAlpha: 0.22,
-                                                   frosted: 0xF5F5F7)
-        /// 侧边栏选中项的文字：浅色与深色是品牌蓝，深色磨砂的底块是白色，文字反成近黑
-        static let sidebarSelectedText = Color.dynamic(light: 0x2563EB, dark: 0x3B82F6, frosted: 0x111113)
-        /// 主窗口内容卡片的外描边：只有深色磨砂主题画一圈淡白线
-        static let cardOutline = Color.dynamic(light: 0x000000, lightAlpha: 0, dark: 0x000000, darkAlpha: 0,
+        /// 侧边栏选中项的底块：浅色与深色是实心品牌蓝，深色磨砂是白色
+        static let sidebarSelected = Color.dynamic(light: 0x2563EB, dark: 0x2563EB, frosted: 0xF5F5F7)
+        /// 侧边栏选中项的文字与图标：蓝底上用白色，深色磨砂的白底块上反成近黑
+        static let sidebarSelectedText = Color.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, frosted: 0x111113)
+        /// 主窗口内容卡片的外描边：深色与深色磨砂画一圈淡白线，浅色不画
+        static let cardOutline = Color.dynamic(light: 0x000000, lightAlpha: 0, dark: 0xFFFFFF, darkAlpha: 0.07,
                                                frosted: 0xFFFFFF, frostedAlpha: 0.08)
         /// 全局加载时压暗整个窗口
         /// 网站图标的垫底：深色模式下也保持浅色，黑色字标才看得清
@@ -89,7 +92,7 @@ extension DS {
     /// 网速配色：上传绿、下载蓝，面板与菜单栏保持一致
     enum NetworkPalette {
         static let upload = NSColor.dynamic(light: 0x16A34A, dark: 0x22C55E, frosted: 0x30D158)
-        static let download = NSColor.dynamic(light: 0x2563EB, dark: 0x3B82F6, frosted: 0xF5F5F7)
+        static let download = NSColor.dynamic(light: 0x2563EB, dark: 0x2563EB, frosted: 0xF5F5F7)
     }
 }
 

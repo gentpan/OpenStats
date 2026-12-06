@@ -6,7 +6,7 @@ import SwiftUI
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
-    private lazy var content = WindowContent { [model] in NSHostingView(rootView: MainWindowView().environment(model)) }
+    private lazy var content = WindowContent { [model] in NSHostingView(rootView: MainWindowView().environment(model).tint(DS.Palette.controlTint)) }
     /// 从打开到关闭之间为真。应用被隐藏时 `window.isVisible` 也是假，不能拿它判断窗口还开没开着
     private var isOpen = false
     var onVisibilityChange: ((Bool) -> Void)?
@@ -62,7 +62,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         if window.frame.height > DS.Size.panelMinHeight * 2, visible.intersects(window.frame) {
             return window.frame
         }
-        let measuring = NSHostingView(rootView: MainWindowView().environment(model).environment(\.isSnapshot, true))
+        let measuring = NSHostingView(rootView: MainWindowView().environment(model).environment(\.isSnapshot, true).tint(DS.Palette.controlTint))
         let height = min(measuring.fittingSize.height, visible.height - DS.Space.s12)
         // 至少 720pt 高（屏幕放得下时），页面较短也不会开成一个小窗口
         let size = NSSize(width: min(window.frame.width, visible.width - DS.Space.s12),

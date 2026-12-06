@@ -318,12 +318,7 @@ private struct RemoteDeviceForm: View {
             Text(title).dsFont(.sm, weight: .medium).foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: DS.Size.valueColumn, alignment: .leading)
             TextField(placeholder, text: text)
-                .textFieldStyle(.plain)
-                .dsFont(.sm)
-                .padding(.horizontal, DS.Space.s2)
-                .frame(height: DS.Size.controlHeight)
-                .background(DS.Palette.elevated, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).strokeBorder(DS.Palette.neutral300, lineWidth: DS.Size.stroke))
+                .textFieldStyle(.roundedBorder)
         }
     }
 }

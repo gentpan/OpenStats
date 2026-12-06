@@ -642,12 +642,7 @@ private struct DNSSection: View {
                 if editingManual {
                     HStack(spacing: DS.Space.s2) {
                         TextField(tr("例如 1.1.1.1, 8.8.8.8"), text: $manualText)
-                            .textFieldStyle(.plain)
-                            .dsFont(.xs)
-                            .padding(.horizontal, DS.Space.s2)
-                            .frame(height: DS.Size.controlHeight)
-                            .background(DS.Palette.surface, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).strokeBorder(DS.Palette.neutral300, lineWidth: DS.Size.stroke))
+                            .textFieldStyle(.roundedBorder)
                             .onSubmit { applyManual(service: physical.serviceName) }
                         Button(tr("应用")) { applyManual(service: physical.serviceName) }
                             .buttonStyle(DSButtonStyle(kind: .primary))

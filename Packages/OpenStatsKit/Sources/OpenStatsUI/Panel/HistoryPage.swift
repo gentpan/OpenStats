@@ -127,8 +127,6 @@ struct HistoryPage: View {
         } label: {
             Label(tr("导出"), systemImage: "square.and.arrow.up")
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
         .fixedSize()
         .disabled(points.isEmpty)
     }

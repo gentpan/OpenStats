@@ -280,7 +280,6 @@ struct MiniIconButton: View {
     /// 点击后按钮自己会被移除的（收起区块）不挂原生 tooltip，原因同 `CollapsedSection`（#23）
     var showsTooltip = true
     let action: () -> Void
-    @State private var hovering = false
 
     var body: some View {
         if showsTooltip {
@@ -294,13 +293,8 @@ struct MiniIconButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .dsFont(.xs, weight: .semibold)
-                .foregroundStyle(hovering ? DS.Palette.textPrimary : DS.Palette.textSecondary)
-                .frame(width: DS.Size.segmentHeight, height: DS.Size.segmentHeight)
-                .outlinedCircle(hovering: hovering)
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .glassCircleButton()
         .accessibilityLabel(help)
     }
 }
@@ -321,7 +315,6 @@ struct PopoverHeaderToggles: View {
 
 private struct FanCycleButton: View {
     @Environment(AppModel.self) private var model
-    @State private var hovering = false
 
     private static let cycle: [FanController.Mode] = [.automatic, .cooling, .maximum]
 
@@ -335,12 +328,8 @@ private struct FanCycleButton: View {
                 .dsFont(.xs, weight: .semibold)
                 .foregroundStyle(color(mode))
                 .symbolEffect(.bounce, value: mode)
-                .frame(width: DS.Size.segmentHeight, height: DS.Size.segmentHeight)
-                .outlinedCircle(hovering: hovering)
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .glassCircleButton()
         .help(help)
         .accessibilityLabel(help)
         .task { await model.fans.loadFansIfNeeded() }
@@ -348,7 +337,7 @@ private struct FanCycleButton: View {
 
     private func color(_ mode: FanController.Mode) -> Color {
         switch mode {
-        case .automatic: hovering ? DS.Palette.textPrimary : DS.Palette.textSecondary
+        case .automatic: DS.Palette.textSecondary
         case .cooling, .custom, .curve: DS.Palette.data
         case .maximum: DS.Palette.warning
         }
@@ -362,7 +351,6 @@ private struct FanCycleButton: View {
 
 private struct KeepAwakeHeaderButton: View {
     @Environment(AppModel.self) private var model
-    @State private var hovering = false
     @State private var showsMenu = false
 
     var body: some View {
@@ -372,18 +360,12 @@ private struct KeepAwakeHeaderButton: View {
         Button { showsMenu.toggle() } label: {
             Image(systemName: keepAwake.isActive ? "cup.and.saucer.fill" : "cup.and.saucer")
                 .dsFont(.xs, weight: .semibold)
-                .foregroundStyle(keepAwake.isActive ? DS.Palette.onPrimary
-                                 : hovering ? DS.Palette.textPrimary : DS.Palette.textSecondary)
-                .frame(width: DS.Size.segmentHeight, height: DS.Size.segmentHeight)
-                .outlinedCircle(hovering: hovering, isOn: keepAwake.isActive)
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .glassCircleButton(isOn: keepAwake.isActive)
         .help(help)
         .accessibilityLabel(help)
         .popover(isPresented: $showsMenu, arrowEdge: .bottom) {
-            KeepAwakeQuickMenu().environment(model)
+            KeepAwakeQuickMenu().environment(model).tint(DS.Palette.controlTint)
         }
     }
 

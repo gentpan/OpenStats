@@ -1114,5 +1114,12 @@ pip、ruff、mypy 的缓存与 pyenv 的下载缓存；虚拟环境和已安装�
 未开启	Off
 服务运行中 · 端口 {}	Running · port {}
 端口 {} 启动失败	Failed to start on port {}
+窗口背景	Window Background
+晨雾	Mist
+极光	Aurora
+暮光	Dusk
+炫彩	Prism
+模糊	Blur
+透明度	Transparency
 """#
 }

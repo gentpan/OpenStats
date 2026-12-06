@@ -621,7 +621,6 @@ struct PurgeMemoryButton: View {
     var diameter: CGFloat = DS.Size.segmentHeight
     @Environment(AppModel.self) private var model
     @State private var result: MaintenanceController.Outcome?
-    @State private var hovering = false
 
     var body: some View {
         let maintenance = model.maintenance
@@ -645,13 +644,9 @@ struct PurgeMemoryButton: View {
                 }
             }
             .dsFont(large ? .sm : .xs, weight: large ? .medium : .semibold)
-            .foregroundStyle(tint ?? (hovering ? DS.Palette.textPrimary : DS.Palette.textSecondary))
-            .frame(width: diameter, height: diameter)
-            .outlinedCircle(hovering: hovering)
-            .contentShape(Circle())
+            .foregroundStyle(tint ?? DS.Palette.textSecondary)
         }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
+        .glassCircleButton(size: large ? .regular : .small)
         .disabled(maintenance.running != nil)
         .help("\(title) · \(tr("清理可回收的缓存内存（需要管理员授权或辅助工具）"))")
         .accessibilityLabel(title)

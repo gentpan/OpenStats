@@ -430,41 +430,26 @@ private struct MetersCard: View {
     }
 }
 
-/// 风扇档位下拉菜单：标题行右侧一个淡蓝色小胶囊，写着当前档位
+/// 风扇档位下拉菜单：系统小号弹出菜单，显示当前档位
 struct FanModeMenu: View {
     let selection: FanController.Mode
     let select: (FanController.Mode) -> Void
-    @Environment(\.isSnapshot) private var isSnapshot
 
     var body: some View {
-        if isSnapshot {
-            label
-        } else {
-            Menu {
-                ForEach(FanController.Mode.quickModes) { mode in
-                    Toggle(mode.title, isOn: Binding(get: { selection == mode }, set: { if $0 { select(mode) } }))
-                }
-            } label: {
-                label
+        Picker(tr("风扇档位"), selection: Binding(get: { selection }, set: { select($0) })) {
+            ForEach(FanController.Mode.quickModes) { mode in
+                Text(mode.title).tag(mode)
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help(tr("风扇档位"))
+            // 自定义转速不在快捷档位里，正处于这个档位时也列出来，弹出按钮才显示得出当前档位
+            if !FanController.Mode.quickModes.contains(selection) {
+                Text(selection.title).tag(selection)
+            }
         }
-    }
-
-    private var label: some View {
-        HStack(spacing: DS.Size.stroke) {
-            Text(selection.title).dsFont(.xs, weight: .semibold)
-            Image(systemName: "chevron.down").dsFont(.xs, weight: .semibold).imageScale(.small)
-        }
-        .foregroundStyle(DS.Palette.primary)
-        .padding(.horizontal, DS.Space.s1 + DS.Space.s1 / 2)
-        .frame(height: CellBadge.height)
-        .background(DS.Palette.primary.opacity(0.12), in: BadgeShape())
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .controlSize(.small)
         .fixedSize()
+        .help(tr("风扇档位"))
     }
 }
 

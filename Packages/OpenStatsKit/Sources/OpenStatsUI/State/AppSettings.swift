@@ -498,6 +498,23 @@ public final class AppSettings {
             DS.isFrosted = appearance == .frosted
         }
     }
+    /// 深色磨砂主窗口的背景模糊程度，0…1 对应半径 0…50pt
+    public var frostedBlur: Double {
+        didSet { defaults.set(frostedBlur, forKey: Keys.frostedBlur) }
+    }
+    /// 深色磨砂的透明度，0 最暗、1 最透
+    public var frostedClarity: Double {
+        didSet {
+            defaults.set(frostedClarity, forKey: Keys.frostedClarity)
+            DS.Frosted.clarity = frostedClarity
+        }
+    }
+    static let defaultFrostedBlur = 0.4
+    static let defaultFrostedClarity = 0.55
+    /// 主窗口底层的装饰背景：系统材质或几套渐变光晕
+    public var windowBackdrop: WindowBackdropStyle {
+        didSet { defaults.set(windowBackdrop.rawValue, forKey: Keys.windowBackdrop) }
+    }
     /// 网络测速里单个节点的时间与流量上限
     public var speedTestBudget: SpeedTestBudget {
         didSet { defaults.set(speedTestBudget.rawValue, forKey: Keys.speedTestBudget) }
@@ -649,6 +666,11 @@ public final class AppSettings {
         let appearance = defaults.string(forKey: Keys.appearance).flatMap(AppearanceMode.init(rawValue:)) ?? .system
         self.appearance = appearance
         DS.isFrosted = appearance == .frosted
+        frostedBlur = (defaults.object(forKey: Keys.frostedBlur) as? Double).map { min(1, max(0, $0)) } ?? Self.defaultFrostedBlur
+        let clarity = (defaults.object(forKey: Keys.frostedClarity) as? Double).map { min(1, max(0, $0)) } ?? Self.defaultFrostedClarity
+        frostedClarity = clarity
+        DS.Frosted.clarity = clarity
+        windowBackdrop = defaults.string(forKey: Keys.windowBackdrop).flatMap(WindowBackdropStyle.init(rawValue:)) ?? .system
         showDockIcon = defaults.bool(forKey: Keys.showDockIcon)
         speedTestBudget = defaults.string(forKey: Keys.speedTestBudget).flatMap(SpeedTestBudget.init(rawValue:)) ?? .full
         speedTestRoute = defaults.string(forKey: Keys.speedTestRoute).flatMap(SpeedRoute.init(rawValue:)) ?? .direct
@@ -779,6 +801,9 @@ public final class AppSettings {
         static let fanSafetyTemperature = "fanSafetyTemperature"
         static let panelTab = "panelTab"
         static let appearance = "appearance"
+        static let windowBackdrop = "windowBackdrop"
+        static let frostedBlur = "frostedBlur"
+        static let frostedClarity = "frostedClarity"
         static let showDockIcon = "showDockIcon"
         static let speedTestBudget = "speedTestBudget"
         static let speedTestRoute = "speedTestRoute"

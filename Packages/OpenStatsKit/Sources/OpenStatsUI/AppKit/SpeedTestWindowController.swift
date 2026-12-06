@@ -7,7 +7,7 @@ import SwiftUI
 final class SpeedTestWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
-    private lazy var content = WindowContent { [model] in NSHostingView(rootView: SpeedTestWindowView().environment(model)) }
+    private lazy var content = WindowContent { [model] in NSHostingView(rootView: SpeedTestWindowView().environment(model).tint(DS.Palette.controlTint)) }
     var onVisibilityChange: ((Bool) -> Void)?
 
     init(model: AppModel) {

@@ -43,7 +43,7 @@ enum WidgetLanguage {
 // MARK: - 共用视图
 
 enum Palette {
-    static let primary = Color(light: 0x2563EB, dark: 0x3B82F6)
+    static let primary = Color(light: 0x2563EB, dark: 0x2563EB)
     static let success = Color(light: 0x16A34A, dark: 0x22C55E)
     static let warning = Color(light: 0xD97706, dark: 0xF59E0B)
     static let error = Color(light: 0xDC2626, dark: 0xF87171)
