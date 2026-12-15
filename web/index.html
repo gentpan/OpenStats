@@ -318,8 +318,24 @@
       <!-- 由 Scripts/sync_changelog.py 从 CHANGELOG.md 生成，请勿手改。 -->
       <div class="log">
         <article class="log__day">
+          <div class="log__head"><time datetime="2026-12-16">2026-12-16</time><span class="log__tag">0.8.0</span></div>
+          <p class="log__counts">新增 2</p>
+          <ul class="log__list">
+            <li><span class="log__kind">新增</span>合并显示时的「项目间距」新增 0、1、2、3 pt 四档，带刘海的小屏可以把菜单栏压得更紧；选项改成下拉菜单。跟进 <a href="https://github.com/gentpan/OpenStats/issues/26">Issue #26</a>。</li>
+            <li><span class="log__kind">新增</span>网速新增“双行文字”样式：只显示上传和下载速率，不带圆点和箭头，占的宽度更小；网速样式选项改成下拉菜单。跟进 <a href="https://github.com/gentpan/OpenStats/issues/25">Issue #25</a>。</li>
+          </ul>
+        </article>
+        <article class="log__day">
+          <div class="log__head"><time datetime="2026-12-06">2026-12-06</time><span class="log__tag">0.8.0</span></div>
+          <p class="log__counts">新增 1 · 调整 1</p>
+          <ul class="log__list">
+            <li><span class="log__kind">新增</span>「设置 · 通用」新增“窗口背景”：系统默认、晨雾、极光、暮光、炫彩五种可选；深色磨砂外观下可以调节模糊和透明度。</li>
+            <li><span class="log__kind">调整</span>按钮与控件改用系统原生的液态玻璃样式。</li>
+          </ul>
+        </article>
+        <article class="log__day">
           <div class="log__head"><time datetime="2026-12-05">2026-12-05</time><span class="log__tag">0.8.0</span></div>
-          <p class="log__counts">新增 19 · 调整 2 · 修复 1</p>
+          <p class="log__counts">新增 19 · 调整 3 · 修复 2</p>
           <ul class="log__list">
             <li><span class="log__kind">新增</span>自定义提醒规则：在「设置 · 通知 · 自定义规则」里任选指标（CPU 总占用、各组最高温度、GPU 占用、内存占用率与压力、交换区、启动盘可用空间、磁盘读写、网络上下行、电池电量、整机功耗、风扇转速），设“高于 / 低于”的阈值、持续多久才提醒、两次提醒的间隔，可选恢复时再通知一次。原有的 7 种提醒不变。</li>
             <li><span class="log__kind">新增</span>风扇曲线：温度与风扇页的调速模式新增“曲线”，按温度自动调转速。可选安静、均衡、性能三个预设或自己拖动曲线上的点，温度来源可选 CPU 最高、CPU 平均、GPU 或整机最高；升温立刻跟上、降温低 3°C 才减速，避免忽快忽慢。CPU 达到安全温度时同样交还系统控制。</li>
@@ -331,7 +347,7 @@
             <li><span class="log__kind">新增</span>每块磁盘的读写速度：接了外置盘时，磁盘弹窗和磁盘页按盘分别显示读写速度。</li>
           </ul>
           <details class="log__rest">
-            <summary>还有 14 项</summary>
+            <summary>还有 16 项</summary>
             <ul class="log__list">
               <li><span class="log__kind">新增</span>菜单栏新增“传感器温度”项：可以把任意温度分组、单个传感器或 SSD 温度放进菜单栏。</li>
               <li><span class="log__kind">新增</span>菜单栏新增“Wi-Fi”项：显示当前 Wi-Fi 名称，可选信号强度格数；有线和断网时分别显示“有线”“离线”。读取 Wi-Fi 名称需要定位授权，打开这一项时会询问一次，之后也可以在网络详情里点“允许读取”。</li>
@@ -346,10 +362,14 @@
               <li><span class="log__kind">新增</span>界面语言新增繁体中文与日语。</li>
               <li><span class="log__kind">调整</span>「设置 · 通用」的语言选项改成下拉菜单。</li>
               <li><span class="log__kind">调整</span>选择英文等界面语言时，系统提供的菜单与对话框按钮也跟随应用语言。</li>
+              <li><span class="log__kind">调整</span>移除“清理”和“卸载应用”两个工具：主窗口侧边栏、菜单栏面板里的清理入口与清理记录、快捷指令的页面选项都一并去掉。磁盘页的大文件“移到废纸篓”和启动项不受影响。</li>
               <li><span class="log__kind">修复</span>修复在网络详情里点击折叠的 DNS 等行展开时偶尔闪退的问题：会在点击后立刻消失的行与折叠按钮不再挂系统悬停提示。跟进 <a href="https://github.com/gentpan/OpenStats/issues/23">Issue #23</a>。</li>
+              <li><span class="log__kind">修复</span>修复合盖运行时电量降到下限后电脑仍一直醒着、直到电量耗尽的问题：电量保护关闭合盖运行时，如果盖子合着，会主动让系统睡眠；辅助工具超过 15 秒没有回复时不再一直等待，之后的电量检查照常进行；电量保护与睡眠恢复的记录改为系统会保存的日志级别，方便事后排查。合并了 fx-an 的 PR #22，修复重连重发失败、开启回复晚于关闭到达时丢失恢复状态的问题。跟进 <a href="https://github.com/gentpan/OpenStats/issues/21">Issue #21</a>。</li>
             </ul>
           </details>
         </article>
+        <details class="log__older">
+          <summary>更早的更新（33 天）</summary>
         <article class="log__day">
           <div class="log__head"><time datetime="2026-11-27">2026-11-27</time><span class="log__tag">0.7.6</span></div>
           <p class="log__counts">修复 1</p>
@@ -370,8 +390,6 @@
             <li><span class="log__kind">修复</span>修复关闭合盖防休眠时如果恢复系统睡眠失败，界面显示已关闭、系统却一直禁止睡眠的问题：现在会自动重试直到恢复，辅助工具重新连上时也会立刻补发。</li>
           </ul>
         </article>
-        <details class="log__older">
-          <summary>更早的更新（31 天）</summary>
         <article class="log__day">
           <div class="log__head"><time datetime="2026-11-20">2026-11-20</time><span class="log__tag">0.7.4</span></div>
           <p class="log__counts">新增 3</p>

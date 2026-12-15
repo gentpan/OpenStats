@@ -62,10 +62,33 @@ system language by default; switch it in Settings → General → Language.
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by Scripts/sync_changelog.py. Do not edit by hand. -->
 
-Latest release **0.8.0** (2026-12-05) · [full changelog](CHANGELOG.md) (kept in Chinese)
+Latest release **0.8.0** (2026-12-16) · [full changelog](CHANGELOG.md) (kept in Chinese)
 
 <details open>
-<summary><b>2026-12-05</b> · 0.8.0 · 19 added · 2 changed · 1 fixed</summary>
+<summary><b>2026-12-16</b> · 0.8.0 · 2 added</summary>
+
+**Added**
+
+- 合并显示时的「项目间距」新增 0、1、2、3 pt 四档，带刘海的小屏可以把菜单栏压得更紧；选项改成下拉菜单。跟进 [Issue #26](https://github.com/gentpan/OpenStats/issues/26)。
+- 网速新增“双行文字”样式：只显示上传和下载速率，不带圆点和箭头，占的宽度更小；网速样式选项改成下拉菜单。跟进 [Issue #25](https://github.com/gentpan/OpenStats/issues/25)。
+
+</details>
+
+<details>
+<summary><b>2026-12-06</b> · 0.8.0 · 1 added · 1 changed</summary>
+
+**Added**
+
+- 「设置 · 通用」新增“窗口背景”：系统默认、晨雾、极光、暮光、炫彩五种可选；深色磨砂外观下可以调节模糊和透明度。
+
+**Changed**
+
+- 按钮与控件改用系统原生的液态玻璃样式。
+
+</details>
+
+<details>
+<summary><b>2026-12-05</b> · 0.8.0 · 19 added · 3 changed · 2 fixed</summary>
 
 **Added**
 
@@ -93,40 +116,12 @@ Latest release **0.8.0** (2026-12-05) · [full changelog](CHANGELOG.md) (kept in
 
 - 「设置 · 通用」的语言选项改成下拉菜单。
 - 选择英文等界面语言时，系统提供的菜单与对话框按钮也跟随应用语言。
+- 移除“清理”和“卸载应用”两个工具：主窗口侧边栏、菜单栏面板里的清理入口与清理记录、快捷指令的页面选项都一并去掉。磁盘页的大文件“移到废纸篓”和启动项不受影响。
 
 **Fixed**
 
 - 修复在网络详情里点击折叠的 DNS 等行展开时偶尔闪退的问题：会在点击后立刻消失的行与折叠按钮不再挂系统悬停提示。跟进 [Issue #23](https://github.com/gentpan/OpenStats/issues/23)。
-
-</details>
-
-<details>
-<summary><b>2026-11-27</b> · 0.7.6 · 1 fixed</summary>
-
-**Fixed**
-
-- 卸载应用时补查当前用户的临时目录（`/var/folders/…/T`）：名字是包名、包名加后缀，或前面多一个点的隐藏文件（如 `.com.example.app.y62PA3`）都会列为缓存；内嵌组件的临时文件默认不勾选，属于另一个已安装应用的不认领。跟进 [Issue #4](https://github.com/gentpan/OpenStats/issues/4)。
-
-</details>
-
-<details>
-<summary><b>2026-11-27</b> · 0.7.5 · 2 added · 2 changed · 3 fixed</summary>
-
-**Added**
-
-- 监控大屏新增亮色配色：页脚的按钮在“深色 / 亮色 / 跟随系统”之间切换，选择记在看大屏的那台设备上；网址后面加 `?theme=light`、`?theme=dark` 或 `?theme=auto` 也可以指定，方便没法点按钮的挂墙屏。默认仍是深色。
-- 监控大屏补上 GPU 占用、CPU 与 GPU 温度、内存压力、风扇转速、电池状态与健康度、健康分，各核心占用按性能档分组。
-
-**Changed**
-
-- 监控大屏的样式改成和主窗口的仪表盘一致：同样的卡片、配色和图表（CPU 柱状历史、网络上传绿下载蓝），文字跟随应用的语言、温度单位和 CPU 口径设置，进程条数跟随“排行显示数量”；字号随屏幕大小整体缩放，宽屏时进程表排在右侧。
-- 监控大屏的动效跟着真实数据走：风扇图标按实际转速旋转，图表在两次采样之间平滑滚动，数字渐变到新值，进程排名变化时行会滑到新位置；系统开启“减弱动态效果”时全部关闭。
-
-**Fixed**
-
-- 修复长时间运行时采样不断累积 Mach 端口引用的问题：CPU、内存与进程数的采样现在复用同一个 host 端口，取到的处理器集端口用完归还。
-- 修复手动调节风扇后辅助工具异常退出、重启时不会把风扇交还给系统的问题：调速前先把“风扇已接管”记到状态文件，调速失败时当场交还。
-- 修复关闭合盖防休眠时如果恢复系统睡眠失败，界面显示已关闭、系统却一直禁止睡眠的问题：现在会自动重试直到恢复，辅助工具重新连上时也会立刻补发。
+- 修复合盖运行时电量降到下限后电脑仍一直醒着、直到电量耗尽的问题：电量保护关闭合盖运行时，如果盖子合着，会主动让系统睡眠；辅助工具超过 15 秒没有回复时不再一直等待，之后的电量检查照常进行；电量保护与睡眠恢复的记录改为系统会保存的日志级别，方便事后排查。合并了 fx-an 的 PR #22，修复重连重发失败、开启回复晚于关闭到达时丢失恢复状态的问题。跟进 [Issue #21](https://github.com/gentpan/OpenStats/issues/21)。
 
 </details>
 
