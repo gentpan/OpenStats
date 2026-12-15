@@ -266,6 +266,8 @@ public enum MenuBarStyle: String, CaseIterable, Identifiable, Sendable {
 
 public enum NetworkMenuStyle: String, CaseIterable, Identifiable, Sendable {
     case dots, arrows, inline
+    /// 双行，只有上传、下载速率，没有圆点和箭头
+    case plain
     /// 网速旁显示当前出口的图标：Wi-Fi、有线、VPN / 隧道、离线
     case interfaceIcon
 
@@ -276,6 +278,7 @@ public enum NetworkMenuStyle: String, CaseIterable, Identifiable, Sendable {
         case .dots: tr("双行圆点")
         case .arrows: tr("双行箭头")
         case .inline: tr("单行")
+        case .plain: tr("双行文字")
         case .interfaceIcon: tr("接口图标")
         }
     }
@@ -624,7 +627,7 @@ public final class AppSettings {
     public static let refreshOptions = [1, 2, 3, 5]
     public static let batteryFloorOptions = [10, 20, 30, 40]
     public static let fanSafetyOptions = [85, 90, 95, 100]
-    public static let menuBarSpacingOptions = [4, 6, 8, 12]
+    public static let menuBarSpacingOptions = [0, 1, 2, 3, 4, 6, 8, 12]
     public static let rankingRowOptions = [0, 10, 15]
     public static let alertTemperatureOptions = [85, 90, 95, 100]
     public static let alertLoadOptions = [70, 80, 90]
@@ -648,8 +651,9 @@ public final class AppSettings {
             ? defaults.integer(forKey: Keys.refreshSeconds) : 2
         colorizeHighLoad = defaults.bool(forKey: Keys.colorizeHighLoad)
         cpuSharePerCore = defaults.bool(forKey: Keys.cpuSharePerCore)
-        menuBarItemSpacing = Self.menuBarSpacingOptions.contains(defaults.integer(forKey: Keys.menuBarItemSpacing))
-            ? defaults.integer(forKey: Keys.menuBarItemSpacing) : 8
+        // 选项里有 0，没存过的 key 读出来也是 0，所以先确认存过
+        let storedSpacing = defaults.object(forKey: Keys.menuBarItemSpacing) as? Int
+        menuBarItemSpacing = storedSpacing.flatMap { Self.menuBarSpacingOptions.contains($0) ? $0 : nil } ?? 8
         bluetoothLowBatteryInMenuBar = defaults.object(forKey: Keys.bluetoothLowBatteryInMenuBar) as? Bool ?? true
         useFahrenheit = defaults.bool(forKey: Keys.useFahrenheit)
         menuBarTemperatureAverage = defaults.bool(forKey: Keys.menuBarTemperatureAverage)

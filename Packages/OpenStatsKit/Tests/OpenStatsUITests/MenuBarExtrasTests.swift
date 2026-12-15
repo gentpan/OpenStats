@@ -73,6 +73,23 @@ import Testing
         #expect(settings.needsNetworkLink)
     }
 
+    @Test func menuBarSpacingDefaultsToEightAndKeepsZero() {
+        let store = defaults()
+        #expect(AppSettings(defaults: store).menuBarItemSpacing == 8)
+        AppSettings(defaults: store).menuBarItemSpacing = 0
+        #expect(AppSettings(defaults: store).menuBarItemSpacing == 0)
+    }
+
+    @Test func plainNetworkStyleDropsTheMarkers() {
+        func width(_ style: NetworkMenuStyle) -> CGFloat {
+            MenuBarRenderer.image(reading: .sample, items: [.network], style: { _ in .stacked },
+                                  networkStyle: style, colorizeHighLoad: false, fahrenheit: false).size.width
+        }
+        #expect(width(.plain) > 0)
+        #expect(width(.plain) < width(.arrows))
+        #expect(width(.plain) < width(.dots))
+    }
+
     @Test func menuBarDemandIncludesSelectedSensors() {
         let model = AppModel(settings: AppSettings(defaults: defaults()), historyURL: nil)
         model.settings.menuBarItems = [.sensors]

@@ -706,11 +706,15 @@ enum MenuBarRenderer {
         let down = download.map { Format.menuBarRate($0) } ?? "— KB/s"
 
         switch style {
-        case .dots, .arrows:
+        case .dots, .arrows, .plain:
             let attributes: [NSAttributedString.Key: Any] = [.font: Metrics.networkFont, .foregroundColor: NSColor.labelColor]
             let textWidth = ceil([up, down, "999 KB/s"].map { self.textWidth($0, attributes) }.max() ?? 0)
-            let markerWidth = style == .dots ? Metrics.dotSize : ceil(self.textWidth("↑", attributes))
-            var segment = Segment(width: markerWidth + Metrics.innerGap + textWidth) { rect in
+            let markerWidth: CGFloat = switch style {
+            case .dots: Metrics.dotSize + Metrics.innerGap
+            case .arrows: ceil(self.textWidth("↑", attributes)) + Metrics.innerGap
+            default: 0
+            }
+            var segment = Segment(width: markerWidth + textWidth) { rect in
                 let base = baselineOrigin(in: rect)
                 let rows: [(String, String, NSColor, CGFloat)] = [
                     (up, "↑", DS.NetworkPalette.upload, base + Metrics.upperBaseline - 1),
@@ -722,9 +726,9 @@ enum MenuBarRenderer {
                         let center = baseline + Metrics.networkFont.capHeight / 2
                         NSBezierPath(ovalIn: NSRect(x: rect.minX, y: center - Metrics.dotSize / 2,
                                                     width: Metrics.dotSize, height: Metrics.dotSize)).fill()
-                    } else {
+                    } else if style == .arrows {
                         drawText(arrow, [.font: Metrics.networkFont, .foregroundColor: NSColor.labelColor],
-                                 rightEdge: rect.minX + markerWidth, baseline: baseline)
+                                 rightEdge: rect.minX + markerWidth - Metrics.innerGap, baseline: baseline)
                     }
                     drawText(text, attributes, rightEdge: rect.maxX, baseline: baseline)
                 }

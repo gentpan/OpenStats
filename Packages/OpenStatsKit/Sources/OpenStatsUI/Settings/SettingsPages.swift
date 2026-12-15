@@ -406,9 +406,14 @@ struct MenuBarSettings: View {
             if settings.menuBarLayout == .combined {
                 GroupRow {
                     SettingRow(title: tr("项目间距"), subtitle: tr("合并显示时菜单栏里各项之间的距离，数值越小越紧凑")) {
-                        SegmentedControl(selection: $settings.menuBarItemSpacing,
-                                         options: AppSettings.menuBarSpacingOptions.map { ($0, "\($0) pt") })
-                            .frame(width: DS.Size.sidebarWidth + DS.Space.s12)
+                        Picker(tr("项目间距"), selection: $settings.menuBarItemSpacing) {
+                            ForEach(AppSettings.menuBarSpacingOptions, id: \.self) { spacing in
+                                Text(verbatim: "\(spacing) pt").tag(spacing)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        .fixedSize()
                     }
                 }
             }
@@ -494,9 +499,14 @@ private struct ItemStyleRow: View {
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize()
             if item == .network {
-                SegmentedControl(selection: $settings.networkStyle,
-                                 options: NetworkMenuStyle.allCases.map { ($0, $0.title) })
-                    .frame(width: DS.Size.sidebarWidth + DS.Space.s16 + DS.Space.s6)
+                Picker(tr("菜单栏风格"), selection: $settings.networkStyle) {
+                    ForEach(NetworkMenuStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
             } else {
                 Picker(tr("菜单栏风格"), selection: Binding(get: { settings.styleOverrides[item] },
                                                        set: { settings.setStyleOverride($0, for: item) })) {
