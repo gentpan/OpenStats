@@ -14,7 +14,9 @@ public final class AppModel {
     public let helper: HelperClient
     public let fans: FanController
     public let keepAwake: KeepAwakeController
+    public let cleaner: CleanerController
     public let maintenance: MaintenanceController
+    public let cleanupTally: CleanupTally
     public let network: NetworkController
     public let egress = EgressController()
     public let speedTest: SpeedTestController
@@ -22,6 +24,7 @@ public final class AppModel {
     public let updates: UpdateController
     let diagnostics = DiagnosticsExporter()
     public let alerts: AlertController
+    public let uninstaller = UninstallerController()
     public let bluetooth = BluetoothController()
     let startupItems = StartupItemsController()
     public let history: HistoryRecorder
@@ -78,7 +81,11 @@ public final class AppModel {
         self.helper = helper
         fans = FanController(helper: helper, store: store, settings: settings, hub: hub)
         keepAwake = KeepAwakeController(helper: helper, settings: settings)
-        maintenance = MaintenanceController(helper: helper)
+        let cleanupTally = CleanupTally()
+        self.cleanupTally = cleanupTally
+        cleaner = CleanerController(settings: settings, tally: cleanupTally)
+        maintenance = MaintenanceController(helper: helper, tally: cleanupTally)
+        uninstaller.tally = cleanupTally
         network = NetworkController(settings: settings)
         updates = UpdateController(settings: settings)
         alerts = AlertController(settings: settings)
@@ -111,7 +118,7 @@ public final class AppModel {
         // 监控大屏在服务时，它的页面数据要一直采；监听失败了就不必再为它采
         let dashboard = self.dashboard.isServing
         demand.gpu = overview || (window && tab == .system) || menu.contains(.gpu) || showing(.gpu, .gpu) || dashboard
-        demand.disk = overview || (window && [.system, .disk].contains(tab)) || menu.contains(.disk) || popover == .disk || dashboard
+        demand.disk = overview || (window && [.system, .cleaner, .disk].contains(tab)) || menu.contains(.disk) || popover == .disk || dashboard
         demand.diskDetail = showing(.disk, .disk)
         demand.battery = overview || (window && tab == .keepAwake) || keepAwake.lidClosedActive
             || menu.contains(.battery) || showing(.battery, .battery) || dashboard

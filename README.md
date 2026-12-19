@@ -4,7 +4,7 @@
 
 # OpenStats
 
-**Your Mac at a glance — CPU, GPU, memory, network and temperatures in the menu bar, with fan control, keep-awake, startup items and an IP cleanliness check.**
+**Your Mac at a glance — CPU, GPU, memory, network and temperatures in the menu bar, with fan control, keep-awake, one-click cleanup, an app uninstaller and an IP cleanliness check.**
 
 [![Release](https://img.shields.io/badge/release-0.7.0-6ee02b)](https://getopenstats.com/#download)
 [![Stars](https://img.shields.io/github/stars/gentpan/OpenStats?style=flat&color=f5c518&label=stars)](https://github.com/gentpan/OpenStats/stargazers)
@@ -16,8 +16,8 @@
 
 OpenStats is a macOS menu-bar app that shows what your Mac is doing right now — per-core
 CPU load, GPU, memory pressure, network speed, disk, battery, temperatures and fans — and
-lets you act on it: spin the fans up, keep the Mac awake with the lid closed and disable
-startup items. Network details also check how clean your public IP is —
+lets you act on it: spin the fans up, keep the Mac awake with the lid closed, clear caches, fully
+uninstall apps and disable startup items. Network details also check how clean your public IP is —
 whether it is flagged as a VPN, proxy, data center or for abuse.
 Everything is read on your own Mac, and there is no telemetry. An account is optional: sign in with GitHub, Google or Apple to sync your preferences to other Macs; the cloud keeps only your email, name and the settings document. Beyond that, the only network traffic comes from features you can turn off: a public-IP and cleanliness lookup when you open network details, a ping probe to a target you choose, and a daily check for a new version.
 
@@ -62,9 +62,18 @@ system language by default; switch it in Settings → General → Language.
 <!-- changelog:start -->
 <!-- Generated from CHANGELOG.md by Scripts/sync_changelog.py. Do not edit by hand. -->
 
-Latest release **0.8.0** (2026-12-16) · [full changelog](CHANGELOG.md) (kept in Chinese)
+Latest release **0.8.0** (2026-12-16) · **1** changes in development · [full changelog](CHANGELOG.md) (kept in Chinese)
 
 <details open>
+<summary><b>2026-12-19</b> · Unreleased · 1 changed</summary>
+
+**Changed**
+
+- 恢复“清理”和“卸载应用”两个工具：主窗口侧边栏的两个页签、菜单栏面板里的清理入口与清理记录、快捷指令的页面选项都回来了，用法和 0.7.6 一样。跟进 [Issue #27](https://github.com/gentpan/OpenStats/issues/27)、[Issue #28](https://github.com/gentpan/OpenStats/issues/28)。
+
+</details>
+
+<details>
 <summary><b>2026-12-16</b> · 0.8.0 · 2 added</summary>
 
 **Added**
@@ -84,44 +93,6 @@ Latest release **0.8.0** (2026-12-16) · [full changelog](CHANGELOG.md) (kept in
 **Changed**
 
 - 按钮与控件改用系统原生的液态玻璃样式。
-
-</details>
-
-<details>
-<summary><b>2026-12-05</b> · 0.8.0 · 19 added · 3 changed · 2 fixed</summary>
-
-**Added**
-
-- 自定义提醒规则：在「设置 · 通知 · 自定义规则」里任选指标（CPU 总占用、各组最高温度、GPU 占用、内存占用率与压力、交换区、启动盘可用空间、磁盘读写、网络上下行、电池电量、整机功耗、风扇转速），设“高于 / 低于”的阈值、持续多久才提醒、两次提醒的间隔，可选恢复时再通知一次。原有的 7 种提醒不变。
-- 风扇曲线：温度与风扇页的调速模式新增“曲线”，按温度自动调转速。可选安静、均衡、性能三个预设或自己拖动曲线上的点，温度来源可选 CPU 最高、CPU 平均、GPU 或整机最高；升温立刻跟上、降温低 3°C 才减速，避免忽快忽慢。CPU 达到安全温度时同样交还系统控制。
-- Apple 芯片功耗：GPU 弹窗新增“芯片功耗”，列出 GPU、神经网络引擎、内存与媒体引擎的功耗；部分芯片的后三项几分钟才刷新一次，显示的是近几分钟的平均值。
-- 按应用的 GPU 占用与估算功耗：进程页新增 GPU 与“估算功耗”两列，GPU 弹窗新增“GPU 占用最多的应用”。
-- 降频检测：CPU 弹窗显示性能核是否正在降频（高负载下频率明显低于最高频率，且温度高或热状态异常）。
-- 温度与风扇页新增“能量流向”：电源输入或电池放电 → 整机消耗（拆成 GPU、神经网络引擎、内存、媒体引擎和其余部分）→ 电池充电。
-- 温度与风扇页新增“压力测试”：可选 30 秒、1 分钟或 3 分钟，所有核心满载，实时画出 CPU 温度、性能核频率与整机功耗，结束后给出最高温度、平均频率，以及是否出现降频。
-- 每块磁盘的读写速度：接了外置盘时，磁盘弹窗和磁盘页按盘分别显示读写速度。
-- 菜单栏新增“传感器温度”项：可以把任意温度分组、单个传感器或 SSD 温度放进菜单栏。
-- 菜单栏新增“Wi-Fi”项：显示当前 Wi-Fi 名称，可选信号强度格数；有线和断网时分别显示“有线”“离线”。读取 Wi-Fi 名称需要定位授权，打开这一项时会询问一次，之后也可以在网络详情里点“允许读取”。
-- 网速新增“接口图标”样式：网速前面用图标标出当前走的是 Wi-Fi、有线、VPN 还是已离线。
-- 菜单栏图标被系统隐藏（例如 macOS 26 在「系统设置 · 菜单栏」里关掉了 OpenStats，或被刘海挤掉）时，启动后会打开主窗口提醒，并可直接打开系统设置。
-- 历史页可以把当前范围导出为 CSV 或 JSON；保留时长可选 7、30 或 90 天，时间范围新增“30 天”，超过 8 天的数据按小时合并保存。
-- 指标接口：监控大屏服务新增 `/api/v1/snapshot`（JSON）与 `/metrics`（Prometheus 格式），可接入 Grafana、Home Assistant 等。局域网访问需要在「设置 · 监控大屏」里生成的令牌，本机访问不需要。
-- 远程设备：在「设置 · 监控大屏 · 远程设备」里添加局域网里其他 Mac 上的 OpenStats（也可以自动发现），侧边栏新增“远程设备”页，按设备显示 CPU、内存、温度、网络、电池和在线状态。
-- 快捷指令：可以在“快捷指令”里读取 CPU 占用与温度、内存、磁盘空间、电池、网速和公网 IP，也可以开关防休眠、释放内存、刷新 DNS 缓存、切换风扇模式、打开指定页面。
-- 控制中心（macOS 26）新增防休眠开关、释放内存和打开 OpenStats 三个控件。
-- 小组件新增“网络速度”“温度与风扇”“电池与蓝牙设备”；“系统概览”可以自选显示哪几项。温度、风扇和蓝牙电量需要 OpenStats 在运行。
-- 界面语言新增繁体中文与日语。
-
-**Changed**
-
-- 「设置 · 通用」的语言选项改成下拉菜单。
-- 选择英文等界面语言时，系统提供的菜单与对话框按钮也跟随应用语言。
-- 移除“清理”和“卸载应用”两个工具：主窗口侧边栏、菜单栏面板里的清理入口与清理记录、快捷指令的页面选项都一并去掉。磁盘页的大文件“移到废纸篓”和启动项不受影响。
-
-**Fixed**
-
-- 修复在网络详情里点击折叠的 DNS 等行展开时偶尔闪退的问题：会在点击后立刻消失的行与折叠按钮不再挂系统悬停提示。跟进 [Issue #23](https://github.com/gentpan/OpenStats/issues/23)。
-- 修复合盖运行时电量降到下限后电脑仍一直醒着、直到电量耗尽的问题：电量保护关闭合盖运行时，如果盖子合着，会主动让系统睡眠；辅助工具超过 15 秒没有回复时不再一直等待，之后的电量检查照常进行；电量保护与睡眠恢复的记录改为系统会保存的日志级别，方便事后排查。合并了 fx-an 的 PR #22，修复重连重发失败、开启回复晚于关闭到达时丢失恢复状态的问题。跟进 [Issue #21](https://github.com/gentpan/OpenStats/issues/21)。
 
 </details>
 
@@ -195,7 +166,7 @@ and results are cached on the Mac for 7 days unless the address changes or you r
 </p>
 
 **Main window** — a sidebar with Dashboard, This Mac, History, CPU, GPU, Memory, Disk, Network, Temperature & fans,
-Battery, plus the Processes, Startup items and Keep awake tools; resizable in both directions.
+Battery, plus the Processes, Startup items, Keep awake, Clean and Uninstall tools; resizable in both directions. See [Cleanup](#cleanup).
 Quick toggles at the bottom of every menu bar popover, and of every tab in the combined panel, turn Keep awake and fan control
 on or off in one click; the arrow next to each picks a duration, lid-closed mode or a fan mode.
 
@@ -231,17 +202,43 @@ flush the DNS cache, purge memory — and **never runs arbitrary commands**. It 
 caller's code signature, restores fans and sleep when the app disconnects, and after an
 unclean exit restores them at the next boot.
 
-## Maintenance
+## Cleanup
 
-Purge memory from the top of the Memory page and flush the DNS cache from the DNS section of the Network page — through the helper if it is
-installed, otherwise after a one-time administrator prompt.
+- **What it scans.** User caches, logs and crash reports, browser caches (Chrome, Edge, Brave,
+  Arc, Opera, Vivaldi, Chromium, Firefox, Safari), caches of Electron / Chromium apps (Slack,
+  Discord, VS Code, …), unfinished downloads, installers and the Trash. Developer-tool caches
+  (Xcode build products and old device support files, simulator caches, npm / pnpm / bun /
+  frontend toolchain / Python / uv / Cargo / Swift package / Gradle caches, Xcode archives) are
+  unchecked by default.
+- **Large data.** The big items behind "System Data": iPhone / iPad backups (by device and
+  date), device software updates, macOS installers, Hugging Face and LM Studio models, and Mail
+  attachment copies. All unchecked by default and moved to the Trash. Ollama models, Docker /
+  Colima / OrbStack disks, virtual machines, unavailable simulators and unused simulator runtimes
+  are only listed with their size and how to remove them with their own tools.
+- **Review first.** Sizes by category, every rule expandable to its items (each can be unticked),
+  a second click to confirm. Caches and logs are deleted outright so the space comes back at once; downloads go
+  to the Trash. One switch sends everything to the Trash instead.
+- **Safety.** Only allow-listed folders are ever touched. Keychains, password managers,
+  VPNs, cookies and history are off limits. Caches of running apps are skipped, browsers must
+  be quit first, and every item is checked again right before it goes. Each action is logged
+  to `~/Library/Logs/OpenStats/cleanup.log`.
+- **Maintenance.** Purge memory from the top of the Memory page and flush the DNS cache from the DNS section of the Network page — through the helper if it is
+  installed, otherwise after a one-time administrator prompt.
 
-## Startup items
+<p align="center"><img src="Assets/readme/cleaner-light.png" width="600" alt="Cleanup"></p>
 
-Lists LaunchAgents for the current user and all users, plus system LaunchDaemons, with the owning app,
-executable, whether it runs at login or is kept alive, and whether it is running, loaded or disabled. Your own items can
-be disabled or re-enabled in place (recorded in launchd's disabled list and unloaded, no files deleted); the rest are
-read-only, with a shortcut to the system Login Items settings.
+## Uninstaller and startup items
+
+- **Uninstall apps**: lists third-party apps in Applications with their size. Pick one or drop an app in, and OpenStats finds
+  what it left in your Library — app data, caches, preferences, sandbox containers, saved window state, logs, web data and
+  login items — each of which you can untick. It also checks bundled helper identifiers, UUID container metadata,
+  signed application groups and known app-specific data paths. Potentially shared data is left unchecked.
+  Confirming moves selected items to the Trash (restorable); the Dock icon is removed only after the app is successfully
+  moved. Built-in and Apple apps are not listed, and running apps must be quit first.
+- **Startup items**: lists LaunchAgents for the current user and all users, plus system LaunchDaemons, with the owning app,
+  executable, whether it runs at login or is kept alive, and whether it is running, loaded or disabled. Your own items can
+  be disabled or re-enabled in place (recorded in launchd's disabled list and unloaded, no files deleted); the rest are
+  read-only, with a shortcut to the system Login Items settings.
 
 <p align="center"><img src="Assets/readme/startup-items-light.png" width="600" alt="Startup items"></p>
 
@@ -278,7 +275,7 @@ alone lacks the SwiftUI macro plugins) and [XcodeGen](https://github.com/yonasko
 brew install xcodegen
 make run                  # generate the project, build Debug and launch
 make install              # build Release, install into /Applications and launch
-make test                 # unit tests: metrics, SMC decoding, deletion safety
+make test                 # unit tests: metrics, SMC decoding, cleanup safety
 make open                 # generate the project and open it in Xcode
 ```
 
@@ -324,8 +321,8 @@ SKIP_NOTARIZE=1 make release          # an unnotarized DMG for testing on this M
   sensor discovery.
 - `Packages/OpenStatsKit/Sources/Metrics` — samplers for CPU, memory, network, GPU, disk,
   battery, processes and sensors, and `MetricsHub`, which samples only what is on screen.
-- `Packages/OpenStatsKit/Sources/Cleaner` — disk tools (large-file finder, local snapshots,
-  volume verification), startup item reading and the single deletion funnel.
+- `Packages/OpenStatsKit/Sources/Cleaner` — cleanup rules, the safety guard, scanning and
+  cleaning.
 - `Packages/OpenStatsKit/Sources/HelperShared` — the XPC protocol and maintenance commands.
 - `Packages/OpenStatsKit/Sources/OpenStatsUI` — design tokens, the panel, settings and the
   menu-bar renderer.
@@ -341,6 +338,7 @@ OpenStats builds on these open-source projects. Thank you.
 | Project | Author | License | What OpenStats took |
 |---|---|---|---|
 | [Stats](https://github.com/exelban/stats) | Serhiy Mytrovtsiy | MIT | SMC access, the Apple Silicon fan unlock sequence and the menu-bar mini widget metrics |
+| [Mole](https://github.com/tw93/Mole) | tw93 | GPL-3.0 | Which folders are worth cleaning and which must never be touched; the cleaner is an independent Swift implementation and contains no Mole code |
 | [QuotaBar](https://github.com/gentpan/quotabar) | GiantAccel, LLC | MIT | This README's layout, the changelog sync and the activity chart |
 
 Details in [ThirdPartyNotices.md](ThirdPartyNotices.md).
