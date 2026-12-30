@@ -65,6 +65,9 @@ public final class AppModel {
     public private(set) var launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
     public private(set) var launchAtLoginError: String?
 
+    /// 等进程页取走的排序列，见 `showAllProcesses`
+    var requestedProcessSort: ProcessColumn?
+
     @ObservationIgnored var openSettings: () -> Void = {}
     @ObservationIgnored var openMainWindow: (PanelTab?) -> Void = { _ in }
     @ObservationIgnored var openEgressWindow: () -> Void = {}
@@ -224,6 +227,12 @@ public final class AppModel {
             await keepAwake.setLidClosed(enabled)
             if enabled, !keepAwake.isActive { await keepAwake.start() }
         }
+    }
+
+    /// 打开主窗口的进程页，列出包括系统进程在内的全部进程，按指定的列排序
+    func showAllProcesses(sortedBy column: ProcessColumn) {
+        requestedProcessSort = column
+        openMainWindow(.processes)
     }
 
     /// 用 Apple 智能解释进程：结果显示在主窗口的进程页

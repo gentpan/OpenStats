@@ -105,7 +105,7 @@ public final class MetricsStore {
             downloadHistory.append(network.downloadBytesPerSecond)
             uploadHistory.append(network.uploadBytesPerSecond)
         }
-        if let interface = snapshot.networkInterface { networkInterface = interface }
+        if snapshot.didReadNetworkInterface { networkInterface = snapshot.networkInterface }
         if let gpu = snapshot.gpu {
             self.gpu = gpu
             gpuHistory.append(gpu.utilization)

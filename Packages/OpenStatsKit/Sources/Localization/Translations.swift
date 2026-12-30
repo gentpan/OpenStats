@@ -974,7 +974,8 @@ npm 缓存	npm Cache
 自定义	Custom
 自定义模式下 CPU 达到 {}°C 会自动交还系统控制；退出应用时风扇恢复自动。	In Custom mode, fans return to system control when the CPU reaches {}°C, and to automatic when you quit.
 自定义转速时，CPU 达到该温度自动恢复系统控制	With a custom speed, fans return to system control at this CPU temperature
-自己的进程为实际占用内存，系统进程为常驻内存	Footprint for your processes, resident memory for system processes
+实际占用内存（Footprint），与活动监视器的“内存”一致	Memory footprint, same as “Memory” in Activity Monitor
+我的进程前 {} 项 · 占已用内存	My top {} · % of used
 良好	Good
 节点	Edge
 芯片	Chip

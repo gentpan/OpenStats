@@ -179,6 +179,7 @@ public actor MetricsHub {
             snapshot.network = network.sample()
             if now.timeIntervalSince(lastInterface) > 15 {
                 snapshot.networkInterface = NetworkSampler.primaryInterface()
+                snapshot.didReadNetworkInterface = true
                 lastInterface = now
             }
         }

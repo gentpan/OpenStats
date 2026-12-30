@@ -262,17 +262,40 @@ struct LiveSamplerTests {
 @Suite struct ProcessParsingTests {
     @Test func parsesPSOutput() {
         let output = """
-            1     0  99:12.26  28144 /sbin/launchd
-          412    88 712:02.63 378656 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
-          913   501   0:00.51   9120 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+            1     0  99:12.26 /sbin/launchd
+          412    88 712:02.63 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+          913   501   0:00.51 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
         broken
         """
         let entries = ProcessSampler.parsePS(output)
         #expect(entries.count == 3)
         #expect(entries[0].pid == 1 && entries[0].uid == 0)
         #expect(entries[1].cpuTime == 712 * 60 + 2.63)
-        #expect(entries[1].residentBytes == 378_656 * 1024)
         #expect(entries[2].command == "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    }
+
+    @Test func parsesTopFootprints() {
+        let output = """
+        Processes: 842 total, 4 running, 838 sleeping, 4642 threads
+        PhysMem: 44G used (5182M wired, 0B compressor), 19G unused.
+
+        PID   MEM
+        7148  1264K
+        412   1531M+
+        88    2G-
+        9     0B
+        7     N/A
+        """
+        #expect(ProcessSampler.parseTop(output) == [7148: 1264 * 1024, 412: 1531 << 20, 88: 2 << 30, 9: 0])
+        #expect(ProcessSampler.parseTop("").isEmpty)
+    }
+
+    /// 系统进程的内存与自己的进程同为 Footprint，不能退回 0 或常驻内存
+    @Test func systemProcessesHaveFootprints() throws {
+        var sampler = ProcessSampler()
+        let launchd = try #require(sampler.sample(includeSystem: true).first { $0.pid == 1 })
+        #expect(!launchd.isOwned)
+        #expect(launchd.hasMemory && launchd.memory > 0)
     }
 
     @Test func parsesCPUTimeWithHours() {

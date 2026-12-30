@@ -57,9 +57,23 @@ CPU 不分性能核与能效核，部分功耗与频率读数可能不显示。
 <!-- changelog:start -->
 <!-- 由 Scripts/sync_changelog.py 从 CHANGELOG.md 生成，请勿手改。 -->
 
-最新版本 **0.8.1**（2026-12-19） · [完整更新日志](CHANGELOG.md)
+最新版本 **0.8.1**（2026-12-19） · 开发中 **3** 项改动尚未发布 · [完整更新日志](CHANGELOG.md)
 
 <details open>
+<summary><b>2026-12-31</b> · 未发布 · 新增 1 · 修复 2</summary>
+
+**新增**
+
+- 内存弹窗的“按应用汇总”标明统计范围：我的进程、前几项、百分比占已用内存；列表下方新增“查看全部进程”，打开按内存排序的进程页，可以找到 WindowServer 等系统进程。跟进 [Issue #30](https://github.com/gentpan/OpenStats/issues/30)。
+
+**修复**
+
+- 修复进程页里系统进程的内存明显偏低的问题：系统进程原来显示常驻内存，现在和自己的进程一样显示实际占用内存（Footprint），与活动监视器一致；读不到的显示“—”，合并的应用里有进程读不到时数值前加“≥”。跟进 [Issue #30](https://github.com/gentpan/OpenStats/issues/30)。
+- 修复开着 VPN 或代理时监控大屏的地址显示成隧道地址、其他设备打不开的问题：现在显示 Wi-Fi 或有线网卡的地址，切换网络后随之更新，断网后不再保留旧地址。跟进 [Issue #29](https://github.com/gentpan/OpenStats/issues/29)。
+
+</details>
+
+<details>
 <summary><b>2026-12-19</b> · 0.8.1 · 调整 1</summary>
 
 **调整**
@@ -75,19 +89,6 @@ CPU 不分性能核与能效核，部分功耗与频率读数可能不显示。
 
 - 合并显示时的「项目间距」新增 0、1、2、3 pt 四档，带刘海的小屏可以把菜单栏压得更紧；选项改成下拉菜单。跟进 [Issue #26](https://github.com/gentpan/OpenStats/issues/26)。
 - 网速新增“双行文字”样式：只显示上传和下载速率，不带圆点和箭头，占的宽度更小；网速样式选项改成下拉菜单。跟进 [Issue #25](https://github.com/gentpan/OpenStats/issues/25)。
-
-</details>
-
-<details>
-<summary><b>2026-12-06</b> · 0.8.0 · 新增 1 · 调整 1</summary>
-
-**新增**
-
-- 「设置 · 通用」新增“窗口背景”：系统默认、晨雾、极光、暮光、炫彩五种可选；深色磨砂外观下可以调节模糊和透明度。
-
-**调整**
-
-- 按钮与控件改用系统原生的液态玻璃样式。
 
 </details>
 

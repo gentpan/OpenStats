@@ -163,10 +163,14 @@ public final class DashboardController {
         }
     }
 
-    /// 展示用地址：主网络接口的 IPv4；没有网络时不给地址
+    /// 展示用地址：物理网卡的 IPv4（VPN、代理隧道的地址局域网里访问不到）；没有网络时不给地址
     public var address: String? {
-        guard case .running = availability, let host = store.networkInterface?.ipv4 else { return nil }
-        return "http://\(host):\(settings.dashboardPort)/"
+        guard case .running = availability else { return nil }
+        return Self.address(on: store.networkInterface, port: settings.dashboardPort)
+    }
+
+    static func address(on interface: NetworkInterfaceInfo?, port: Int) -> String? {
+        interface?.lanIPv4.map { "http://\($0):\(port)/" }
     }
 
     /// 设置被设置页以外的途径改了而没人通知控制器时，在采样循环里补上

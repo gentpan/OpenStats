@@ -194,7 +194,7 @@ extension ProcessExplainer.Subject {
     init(_ process: ProcessUsage) {
         self.init(pid: process.pid, name: process.name, displayName: process.displayName,
                   executablePath: process.executablePath, appBundlePath: process.appBundlePath,
-                  cpu: process.cpu, memory: process.memory, networkRate: nil)
+                  cpu: process.cpu, memory: process.hasMemory ? process.memory : nil, networkRate: nil)
     }
 
     @MainActor

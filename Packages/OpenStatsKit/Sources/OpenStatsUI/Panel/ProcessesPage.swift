@@ -93,6 +93,15 @@ struct ProcessesPage: View {
         }
         // 顶部不留边距：主窗口顶栏已经在按钮上下留了对称的空
         .padding([.horizontal, .bottom], DS.Space.s3)
+        .onChange(of: model.requestedProcessSort, initial: true) { _, column in
+            guard let column else { return }
+            model.requestedProcessSort = nil
+            search = ""
+            scope = .all
+            grouping = .processes
+            sortColumn = column
+            ascending = column.ascendingByDefault
+        }
         .frame(maxHeight: isSnapshot ? nil : .infinity, alignment: .top)
         .confirmationDialog(pendingQuit.map { tr("结束“\($0.title)”？") } ?? "", isPresented: Binding(get: { pendingQuit != nil }, set: { if !$0 { pendingQuit = nil } }),
                             titleVisibility: .visible, presenting: pendingQuit) { row in
@@ -212,7 +221,9 @@ struct ProcessRowModel: Identifiable {
     let bundlePath: String?
     let cpu: Double
     let cpuTime: Double
-    let memory: UInt64
+    /// 一个进程都读不到时为 nil；`isMemoryPartial` 表示合并的进程里有读不到的，`memory` 只是读到的那部分
+    let memory: UInt64?
+    let isMemoryPartial: Bool
     let threads: Int?
     let wakeups: Double?
     let disk: (read: Double, write: Double)?
@@ -239,7 +250,8 @@ struct ProcessRowModel: Identifiable {
         bundlePath = process.appBundlePath
         cpu = process.cpu
         cpuTime = process.cpuTime
-        memory = process.memory
+        memory = process.hasMemory ? process.memory : nil
+        isMemoryPartial = false
         threads = process.threads
         wakeups = process.idleWakeups
         disk = process.diskRead.map { ($0, process.diskWrite ?? 0) }
@@ -261,7 +273,9 @@ struct ProcessRowModel: Identifiable {
         bundlePath = representative.appBundlePath
         cpu = group.reduce(0) { $0 + $1.cpu }
         cpuTime = group.reduce(0) { $0 + $1.cpuTime }
-        memory = group.reduce(0) { $0 + $1.memory }
+        let measured = group.filter(\.hasMemory)
+        memory = measured.isEmpty ? nil : measured.reduce(0) { $0 + $1.memory }
+        isMemoryPartial = !measured.isEmpty && measured.count < group.count
         let threadCounts = group.compactMap(\.threads)
         threads = threadCounts.isEmpty ? nil : threadCounts.reduce(0, +)
         let wakeupCounts = group.compactMap(\.idleWakeups)
@@ -360,7 +374,7 @@ enum ProcessColumn: CaseIterable {
         case .cpuTime: tr("进程启动以来累计占用的 CPU 时间")
         case .gpu: tr("GPU 为该进程工作的时间占比")
         case .energy: tr("系统按 CPU 用量估算的功耗，不含 GPU 与神经网络引擎（只能读取自己的进程）")
-        case .memory: tr("自己的进程为实际占用内存，系统进程为常驻内存")
+        case .memory: tr("实际占用内存（Footprint），与活动监视器的“内存”一致")
         case .threads: tr("线程数（只能读取自己的进程）")
         case .wakeups: tr("每秒让 CPU 从空闲中唤醒的次数，越高越耗电")
         case .disk: tr("每秒读写磁盘的字节数")
@@ -384,7 +398,7 @@ enum ProcessColumn: CaseIterable {
         case .gpu: (lhs.gpu ?? -1) < (rhs.gpu ?? -1)
         case .energy: (lhs.energy ?? -1) < (rhs.energy ?? -1)
         case .cpuTime: lhs.cpuTime < rhs.cpuTime
-        case .memory: lhs.memory < rhs.memory
+        case .memory: lhs.memory.map(Double.init) ?? -1 < rhs.memory.map(Double.init) ?? -1
         case .threads: (lhs.threads ?? -1) < (rhs.threads ?? -1)
         case .wakeups: (lhs.wakeups ?? -1) < (rhs.wakeups ?? -1)
         case .disk: (lhs.disk.map { $0.read + $0.write } ?? -1) < (rhs.disk.map { $0.read + $0.write } ?? -1)
@@ -471,7 +485,7 @@ private struct ProcessTableRow: View {
         case .gpu: row.gpu.map { $0 < 0.0005 ? "0%" : Format.percent($0) } ?? "—"
         case .energy: SiliconFormat.processPower(row.energy)
         case .cpuTime: Format.cpuTime(row.cpuTime)
-        case .memory: Format.bytes(row.memory)
+        case .memory: row.memory.map { (row.isMemoryPartial ? "≥ " : "") + Format.bytes($0) } ?? "—"
         case .threads: row.threads.map(String.init) ?? "—"
         case .wakeups: row.wakeups.map { String(Int($0.rounded())) } ?? "—"
         case .disk: row.disk.map { Format.menuBarRate($0.read + $0.write) } ?? "—"

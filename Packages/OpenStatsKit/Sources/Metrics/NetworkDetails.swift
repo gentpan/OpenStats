@@ -91,6 +91,16 @@ public enum NetworkDetailsReader {
         return NetworkDetails(physical: physical, tunnel: tunnel, dnsServers: dnsServers)
     }
 
+    /// 物理网卡的 IPv4；不读 Wi-Fi 信号等其余信息，适合定时读取
+    static func physicalIPv4() -> String? {
+        guard let store = SCDynamicStoreCreate(nil, "OpenStats" as CFString, nil, nil) else { return nil }
+        let global = value(store, "State:/Network/Global/IPv4")
+        let service = physicalService(store: store, preferences: SCPreferencesCreate(nil, "OpenStats" as CFString, nil),
+                                      primaryBSD: global?["PrimaryInterface"] as? String,
+                                      primaryService: global?["PrimaryService"] as? String)
+        return service.flatMap { interfaceAddresses()[$0.bsdName]?.ipv4.first }
+    }
+
     // MARK: 服务
 
     private struct Service {

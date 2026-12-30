@@ -67,6 +67,7 @@ public struct NetworkSampler {
 
         let state = SCDynamicStoreCopyValue(store, "State:/Network/Interface/\(bsdName)/IPv4" as CFString) as? [String: Any]
         let address = (state?["Addresses"] as? [String])?.first
-        return NetworkInterfaceInfo(bsdName: bsdName, displayName: displayName, ipv4: address)
+        return NetworkInterfaceInfo(bsdName: bsdName, displayName: displayName, ipv4: address,
+                                    lanIPv4: NetworkDetailsReader.physicalIPv4())
     }
 }

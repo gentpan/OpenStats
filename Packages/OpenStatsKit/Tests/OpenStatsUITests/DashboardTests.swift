@@ -323,6 +323,28 @@ import Testing
         controller.stop()
         #expect(controller.availability == .off)
     }
+
+    /// 默认路由走代理隧道时给局域网地址；换网络后跟着变，断网后不留旧地址
+    @Test @MainActor func addressFollowsThePhysicalInterface() {
+        let store = MetricsStore()
+        var snapshot = MetricsSnapshot()
+        snapshot.didReadNetworkInterface = true
+        snapshot.networkInterface = NetworkInterfaceInfo(bsdName: "utun4", displayName: "VPN", ipv4: "198.19.0.1", lanIPv4: "192.168.1.8")
+        store.apply(snapshot)
+        #expect(DashboardController.address(on: store.networkInterface, port: 8790) == "http://192.168.1.8:8790/")
+
+        snapshot.networkInterface?.lanIPv4 = "10.0.0.5"
+        store.apply(snapshot)
+        #expect(DashboardController.address(on: store.networkInterface, port: 8790) == "http://10.0.0.5:8790/")
+
+        // 没读接口的那几拍沿用上次的结果
+        store.apply(MetricsSnapshot())
+        #expect(store.networkInterface != nil)
+
+        snapshot.networkInterface = nil
+        store.apply(snapshot)
+        #expect(DashboardController.address(on: store.networkInterface, port: 8790) == nil)
+    }
 }
 
 // MARK: 测试辅助

@@ -166,6 +166,18 @@ private func isolatedDefaults() -> UserDefaults {
         #expect(safari?.pid == nil)
     }
 
+    @Test func unreadableMemoryIsNotCountedAsZero() {
+        var unreadable = process(20, "helperd", bundle: "/Applications/Demo.app", cpu: 0, memory: 0, owned: false)
+        unreadable.hasMemory = false
+        let single = ProcessRowModel(process: unreadable)
+        #expect(single.memory == nil)
+        #expect(ProcessColumn.memory.isOrdered(single, ProcessRowModel(process: process(21, "tiny", bundle: nil, cpu: 0, memory: 0))))
+
+        let mixed = ProcessRowModel.grouped([process(22, "Demo", bundle: "/Applications/Demo.app", cpu: 0, memory: 100), unreadable])
+        #expect(mixed.first?.memory == 100)
+        #expect(mixed.first?.isMemoryPartial == true)
+    }
+
     @Test func blocksQuittingProtectedProcesses() {
         #expect(ProcessRowModel(process: process(1, "launchd", bundle: nil, cpu: 0, memory: 1, owned: false)).quitBlockedReason != nil)
         #expect(ProcessRowModel(process: process(getpid(), "OpenStats", bundle: nil, cpu: 0, memory: 1)).quitBlockedReason != nil)

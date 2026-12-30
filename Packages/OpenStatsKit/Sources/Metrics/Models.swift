@@ -63,6 +63,15 @@ public struct NetworkInterfaceInfo: Sendable, Equatable {
     public var bsdName: String
     public var displayName: String
     public var ipv4: String?
+    /// 物理网卡（Wi-Fi 或有线）的 IPv4。默认路由走 VPN 或代理隧道时与 `ipv4` 不同，局域网里的其他设备只能访问这个
+    public var lanIPv4: String?
+
+    public init(bsdName: String, displayName: String, ipv4: String?, lanIPv4: String?) {
+        self.bsdName = bsdName
+        self.displayName = displayName
+        self.ipv4 = ipv4
+        self.lanIPv4 = lanIPv4
+    }
 }
 
 public struct NetworkRate: Sendable, Equatable {
@@ -171,7 +180,7 @@ public struct ProcessUsage: Sendable, Equatable, Identifiable {
     public let executablePath: String?
     public let appBundlePath: String?
     public var cpu: Double              // 以单核为 100%，与活动监视器一致
-    public var memory: UInt64           // 自己的进程为 phys_footprint；其他用户的进程为常驻内存
+    public var memory: UInt64           // phys_footprint，与活动监视器的“内存”一致
     public var uid: UInt32 = 0
     public var userName: String = ""
     /// 累计 CPU 时间（秒）
@@ -185,6 +194,8 @@ public struct ProcessUsage: Sendable, Equatable, Identifiable {
     public var energy: Double?
     /// GPU 占用 0...1（只有 Apple 芯片）
     public var gpu: Double?
+    /// 是否读到了 `memory`；其他用户的进程偶尔读不到，此时 `memory` 为 0
+    public var hasMemory: Bool = true
     /// 是否属于当前用户：可以读取详细数据，也可以结束
     public var isOwned: Bool = true
 
@@ -262,6 +273,8 @@ public struct MetricsSnapshot: Sendable {
     public var memory: MemoryUsage?
     public var network: NetworkRate?
     public var networkInterface: NetworkInterfaceInfo?
+    /// 这次有没有读接口：读了而 `networkInterface` 为 nil 表示已断网
+    public var didReadNetworkInterface = false
     public var disk: DiskUsage?
     public var battery: BatteryStatus?
     public var gpu: GPUUsage?

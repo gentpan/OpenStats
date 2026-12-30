@@ -419,9 +419,13 @@ struct MemoryPopover: View {
                     }
                 }
             case .memoryApps:
-                SectionCard(title: section.title, trailing: { Text(tr("内存")) }) {
-                    AppUsageList(apps: AppUsage.group(store.processes).sorted { $0.memory > $1.memory },
-                                 rowCount: appRows, metric: .memory, total: memory?.used)
+                // 主窗口停在进程页时采样会带上系统进程，这里按 isOwned 筛掉，榜单的范围才和标注的一致
+                let apps = AppUsage.group(store.processes.filter(\.isOwned)).sorted { $0.memory > $1.memory }
+                SectionCard(title: section.title, trailing: { Text(tr("我的进程前 \(appRows) 项 · 占已用内存")) }) {
+                    AppUsageList(apps: apps, rowCount: appRows, metric: .memory, total: memory?.used)
+                    Button(tr("查看全部进程")) { model.showAllProcesses(sortedBy: .memory) }
+                        .buttonStyle(DSButtonStyle(kind: .secondary))
+                        .frame(maxWidth: .infinity)
                 }
             default:
                 EmptyView()

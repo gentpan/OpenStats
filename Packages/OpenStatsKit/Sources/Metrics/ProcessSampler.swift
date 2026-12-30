@@ -28,6 +28,10 @@ public struct ProcessSampler {
     /// 其他用户进程的累计 CPU 时间（秒），来自 ps
     private var previousSystem: [Int32: Double] = [:]
     private var previousSystemDate: Date?
+    /// 其他用户进程的 Footprint，来自 top。读一次约占 0.3 秒 CPU，所以隔 `footprintInterval` 才重读
+    private var systemFootprints: [Int32: UInt64] = [:]
+    private var footprintDate = Date.distantPast
+    private static let footprintInterval: TimeInterval = 10
     private var userNames: [UInt32: String] = [:]
 
     private static let timebase: Double = {
@@ -39,7 +43,8 @@ public struct ProcessSampler {
     public init() {}
 
     /// 返回按 CPU 排序的进程。当前用户自己的进程读 proc_pid_rusage，数据最全；
-    /// `includeSystem` 为真时再用 /bin/ps（系统自带、有 root 权限）补上其他用户与系统的进程，只有 CPU、内存与 CPU 时间。
+    /// `includeSystem` 为真时再用 /bin/ps（系统自带、有 root 权限）补上其他用户与系统的进程，只有 CPU、内存与 CPU 时间；
+    /// 内存另从 /usr/bin/top 读，两类进程都是 Footprint，可以放在一起排序。
     public mutating func sample(includeSystem: Bool = false) -> [ProcessUsage] {
         let capacity = Int(proc_listallpids(nil, 0)) + 64
         guard capacity > 64 else { return [] }
@@ -105,6 +110,8 @@ public struct ProcessSampler {
         } else {
             previousSystem = [:]
             previousSystemDate = nil
+            systemFootprints = [:]
+            footprintDate = .distantPast
         }
 
         results.sort { $0.cpu == $1.cpu ? $0.memory > $1.memory : $0.cpu > $1.cpu }
@@ -155,8 +162,12 @@ public struct ProcessSampler {
     // MARK: 系统进程
 
     private mutating func systemProcesses(excluding owned: Set<Int32>) -> [ProcessUsage] {
-        guard let output = Self.runPS() else { return [] }
+        guard let output = Self.run("/bin/ps", ["-axo", "pid=,uid=,time=,comm="]) else { return [] }
         let now = Date()
+        if now.timeIntervalSince(footprintDate) >= Self.footprintInterval {
+            systemFootprints = Self.run("/usr/bin/top", ["-l", "1", "-stats", "pid,mem"]).map(Self.parseTop) ?? [:]
+            footprintDate = now
+        }
         let interval = previousSystemDate.map { now.timeIntervalSince($0) } ?? 0
         var times: [Int32: Double] = [:]
         var results: [ProcessUsage] = []
@@ -166,7 +177,8 @@ public struct ProcessSampler {
             let name = URL(fileURLWithPath: entry.command).lastPathComponent
             var usage = ProcessUsage(pid: entry.pid, name: name.isEmpty ? entry.command : name,
                                      executablePath: entry.command.hasPrefix("/") ? entry.command : nil,
-                                     appBundlePath: nil, cpu: 0, memory: entry.residentBytes)
+                                     appBundlePath: nil, cpu: 0, memory: systemFootprints[entry.pid] ?? 0)
+            usage.hasMemory = systemFootprints[entry.pid] != nil
             if interval > 0, let before = previousSystem[entry.pid], entry.cpuTime >= before {
                 usage.cpu = (entry.cpuTime - before) / interval
             }
@@ -185,19 +197,38 @@ public struct ProcessSampler {
         let pid: Int32
         let uid: UInt32
         let cpuTime: Double
-        let residentBytes: UInt64
         let command: String
     }
 
-    /// 解析 `ps -axo pid=,uid=,time=,rss=,comm=`；命令路径里可能有空格，取前四列之后的全部内容
+    /// 解析 `ps -axo pid=,uid=,time=,comm=`；命令路径里可能有空格，取前三列之后的全部内容
     static func parsePS(_ output: String) -> [PSEntry] {
         output.split(whereSeparator: \.isNewline).compactMap { line in
-            let fields = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
-            guard fields.count == 5, let pid = Int32(fields[0]), let uid = UInt32(fields[1]),
-                  let time = parseCPUTime(String(fields[2])), let rss = UInt64(fields[3]) else { return nil }
-            return PSEntry(pid: pid, uid: uid, cpuTime: time, residentBytes: rss * 1024,
-                           command: fields[4].trimmingCharacters(in: .whitespaces))
+            let fields = line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: true)
+            guard fields.count == 4, let pid = Int32(fields[0]), let uid = UInt32(fields[1]),
+                  let time = parseCPUTime(String(fields[2])) else { return nil }
+            return PSEntry(pid: pid, uid: uid, cpuTime: time,
+                           command: fields[3].trimmingCharacters(in: .whitespaces))
         }
+    }
+
+    /// 解析 `top -l 1 -stats pid,mem`：前面是整机概况，“PID MEM” 表头之后每行一个进程，内存带 B / K / M / G 单位
+    static func parseTop(_ output: String) -> [Int32: UInt64] {
+        let units: [Character: Double] = ["B": 1, "K": 1024, "M": 1_048_576, "G": 1_073_741_824, "T": 1_099_511_627_776]
+        var result: [Int32: UInt64] = [:]
+        var inTable = false
+        for line in output.split(whereSeparator: \.isNewline) {
+            let fields = line.split(separator: " ", omittingEmptySubsequences: true)
+            guard inTable else {
+                inTable = fields == ["PID", "MEM"]
+                continue
+            }
+            // 数值后面可能带表示增减的 + / -
+            guard fields.count == 2, let pid = Int32(fields[0]) else { continue }
+            let text = fields[1].trimmingCharacters(in: CharacterSet(charactersIn: "+-"))
+            guard let unit = text.last.flatMap({ units[$0] }), let number = Double(text.dropLast()), number >= 0 else { continue }
+            result[pid] = UInt64(number * unit)
+        }
+        return result
     }
 
     /// ps 的 CPU 时间格式为 “分:秒.百分秒”，时间长时可能带小时 “时:分:秒.百分秒”
@@ -207,10 +238,10 @@ public struct ProcessSampler {
         return parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }
     }
 
-    private static func runPS() -> String? {
+    private static func run(_ path: String, _ arguments: [String]) -> String? {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/ps")
-        process.arguments = ["-axo", "pid=,uid=,time=,rss=,comm="]
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
